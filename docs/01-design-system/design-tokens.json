@@ -1,0 +1,188 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "name": "Fruit Counter Design System",
+    "version": "1.0.0",
+    "platform": "Web (Responsive Mobile / Tablet / Desktop)",
+    "currency": "INR (₹)",
+    "description": "W3C Design Tokens for Fruit Counter — an editorial Indian fresh fruit market with dynamic per-fruit theming and real-time 3D inspection."
+  },
+  "color": {
+    "brand": {
+      "forest": { "$value": "#0D3829", "$type": "color", "$description": "Primary brand, monogram, primary CTA buttons, active category pills, cart badge" },
+      "forestHover": { "$value": "#08291E", "$type": "color", "$description": "Hover/pressed state for primary buttons" },
+      "forestLight": { "$value": "#134D38", "$type": "color", "$description": "Mid-tone stop for card preview gradients" },
+      "forestTint": { "$value": "#E8F1EC", "$type": "color", "$description": "Soft mint badge & selected chip surface" },
+      "forestTintBorder": { "$value": "#D4E4DA", "$type": "color", "$description": "Border on success & demo-safe banners" }
+    },
+    "neutral": {
+      "cream": { "$value": "#FBF9F5", "$type": "color", "$description": "Primary app canvas & drawer background (60% surface)" },
+      "creamDark": { "$value": "#F3EFE7", "$type": "color", "$description": "Subtle hover surface & stepper hover fill" },
+      "creamSoft": { "$value": "#F5F2EB", "$type": "color", "$description": "Segmented toggle track & neutral pill background" },
+      "white": { "$value": "#FFFFFF", "$type": "color", "$description": "Elevated cards, inputs, modals, pills, white badges" },
+      "ink": { "$value": "#101920", "$type": "color", "$description": "Primary headings, prices, strong labels" },
+      "charcoal": { "$value": "#22282B", "$type": "color", "$description": "Primary body emphasis & card descriptions" },
+      "slate": { "$value": "#52585C", "$type": "color", "$description": "Header subtitle, supporting paragraphs" },
+      "muted": { "$value": "#5C6266", "$type": "color", "$description": "Secondary labels, eyebrows, metadata" },
+      "subtle": { "$value": "#6B7175", "$type": "color", "$description": "Tertiary hints, index numbers, origin captions" },
+      "placeholder": { "$value": "#8A9094", "$type": "color", "$description": "Input placeholders & disabled icons" },
+      "hairline": { "$value": "#E6E0D4", "$type": "color", "$description": "Primary structural borders & dividers" },
+      "borderStrong": { "$value": "#DDD6C9", "$type": "color", "$description": "Input outlines, secondary buttons, pill strokes" },
+      "borderHover": { "$value": "#C8BFAF", "$type": "color", "$description": "Card border hover highlight" },
+      "backdrop": { "$value": "#8F9893", "$type": "color", "$description": "Sage-gray drawer overlay backdrop (72% opacity)" }
+    },
+    "semantic": {
+      "success": {
+        "fg": { "$value": "#1E5B2D", "$type": "color" },
+        "bg": { "$value": "#EFF6F1", "$type": "color" },
+        "border": { "$value": "#D4E4DA", "$type": "color" }
+      },
+      "warning": {
+        "fg": { "$value": "#7A4B08", "$type": "color" },
+        "bg": { "$value": "#FDF3DC", "$type": "color" },
+        "accent": { "$value": "#E5A323", "$type": "color" }
+      },
+      "error": {
+        "fg": { "$value": "#A22933", "$type": "color" },
+        "bg": { "$value": "#FCEBEC", "$type": "color" },
+        "border": { "$value": "#E2C2C4", "$type": "color" }
+      },
+      "highlight": {
+        "toastLink": { "$value": "#FFE333", "$type": "color", "$description": "High-contrast action link inside dark forest toast" }
+      }
+    },
+    "fruitThemes": {
+      "strawberry": {
+        "heroBg": { "$value": "#DC3F49", "$type": "color" },
+        "heroBgSecondary": { "$value": "#B92935", "$type": "color" },
+        "accent": { "$value": "#B53844", "$type": "color" },
+        "tintBg": { "$value": "#F9ECEE", "$type": "color" },
+        "tintBorder": { "$value": "#B53844", "$type": "color" },
+        "labelText": { "$value": "#9B2D39", "$type": "color" }
+      },
+      "pineapple": {
+        "heroBg": { "$value": "#EFECE6", "$type": "color" },
+        "heroBgSecondary": { "$value": "#E0DBD1", "$type": "color" },
+        "accent": { "$value": "#2F553C", "$type": "color" },
+        "tintBg": { "$value": "#EEF2EC", "$type": "color" },
+        "tintBorder": { "$value": "#3C5E44", "$type": "color" },
+        "labelText": { "$value": "#3A5842", "$type": "color" }
+      },
+      "banana": {
+        "heroBg": { "$value": "#FFE333", "$type": "color" },
+        "heroBgSecondary": { "$value": "#F6CC12", "$type": "color" },
+        "accent": { "$value": "#8B7014", "$type": "color" },
+        "tintBg": { "$value": "#FBF5DC", "$type": "color" },
+        "tintBorder": { "$value": "#A38629", "$type": "color" },
+        "labelText": { "$value": "#6F580D", "$type": "color" }
+      },
+      "orange": {
+        "heroBg": { "$value": "#F27A06", "$type": "color" },
+        "heroBgSecondary": { "$value": "#D85E00", "$type": "color" },
+        "accent": { "$value": "#B55B18", "$type": "color" },
+        "tintBg": { "$value": "#FBF0E4", "$type": "color" },
+        "tintBorder": { "$value": "#B76D32", "$type": "color" },
+        "labelText": { "$value": "#8C430E", "$type": "color" }
+      },
+      "lime": {
+        "heroBg": { "$value": "#0E6B1E", "$type": "color" },
+        "heroBgSecondary": { "$value": "#074512", "$type": "color" },
+        "accent": { "$value": "#1E5B2D", "$type": "color" },
+        "tintBg": { "$value": "#EBF3EC", "$type": "color" },
+        "tintBorder": { "$value": "#1E5B2D", "$type": "color" },
+        "labelText": { "$value": "#1A5228", "$type": "color" }
+      },
+      "alphonsoMango": {
+        "heroBg": { "$value": "#FFBD2E", "$type": "color" },
+        "heroBgSecondary": { "$value": "#F29315", "$type": "color" },
+        "accent": { "$value": "#B86609", "$type": "color" },
+        "tintBg": { "$value": "#FDF3DC", "$type": "color" },
+        "tintBorder": { "$value": "#C77A14", "$type": "color" },
+        "labelText": { "$value": "#8C4D06", "$type": "color" }
+      },
+      "dragonFruit": {
+        "heroBg": { "$value": "#D83B7B", "$type": "color" },
+        "heroBgSecondary": { "$value": "#A81F59", "$type": "color" },
+        "accent": { "$value": "#A9245B", "$type": "color" },
+        "tintBg": { "$value": "#FAECF2", "$type": "color" },
+        "tintBorder": { "$value": "#B7346B", "$type": "color" },
+        "labelText": { "$value": "#871645", "$type": "color" }
+      },
+      "blackGrapes": {
+        "heroBg": { "$value": "#4A2C5E", "$type": "color" },
+        "heroBgSecondary": { "$value": "#2C183B", "$type": "color" },
+        "accent": { "$value": "#5A3273", "$type": "color" },
+        "tintBg": { "$value": "#F3EEF6", "$type": "color" },
+        "tintBorder": { "$value": "#694083", "$type": "color" },
+        "labelText": { "$value": "#49255F", "$type": "color" }
+      }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "editorial": { "$value": "'Cormorant Garamond', 'Playfair Display', Georgia, serif", "$type": "fontFamily" },
+      "brand": { "$value": "'Playfair Display', Georgia, serif", "$type": "fontFamily" },
+      "sans": { "$value": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", "$type": "fontFamily" },
+      "mono": { "$value": "'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace", "$type": "fontFamily" }
+    },
+    "scale": {
+      "displayHero": { "fontSize": "84px", "mobile": "56px", "tablet": "74px", "lineHeight": 0.96, "letterSpacing": "-0.025em", "fontWeight": 400, "family": "editorial" },
+      "displayFruit": { "fontSize": "74px", "mobile": "54px", "tablet": "68px", "lineHeight": 0.98, "letterSpacing": "-0.025em", "fontWeight": 400, "family": "editorial" },
+      "displayDrawer": { "fontSize": "46px", "lineHeight": 1.0, "letterSpacing": "-0.025em", "fontWeight": 400, "family": "editorial" },
+      "headingSection": { "fontSize": "32px", "mobile": "28px", "lineHeight": 1.15, "fontWeight": 500, "family": "editorial" },
+      "headingCard": { "fontSize": "26px", "lineHeight": 1.08, "fontWeight": 500, "family": "editorial" },
+      "priceHero": { "fontSize": "40px", "mobile": "36px", "lineHeight": 1.1, "letterSpacing": "-0.02em", "fontWeight": 500, "family": "sans" },
+      "bodyLarge": { "fontSize": "18px", "mobile": "16.5px", "lineHeight": 1.6, "fontWeight": 400, "family": "sans" },
+      "body": { "fontSize": "14.5px", "lineHeight": 1.55, "fontWeight": 400, "family": "sans" },
+      "bodySmall": { "fontSize": "13px", "lineHeight": 1.45, "fontWeight": 400, "family": "sans" },
+      "labelEyebrow": { "fontSize": "11px", "lineHeight": 1.2, "letterSpacing": "0.14em", "fontWeight": 500, "textTransform": "uppercase", "family": "mono" },
+      "labelMicro": { "fontSize": "9.5px", "lineHeight": 1.2, "letterSpacing": "0.14em", "fontWeight": 500, "textTransform": "uppercase", "family": "mono" }
+    }
+  },
+  "spacing": {
+    "baseUnit": "4px",
+    "containerMax": "1280px",
+    "headerHeightDesktop": "72px",
+    "headerHeightMobile": "68px",
+    "gutterX": { "mobile": "20px", "tablet": "32px", "desktop": "40px" },
+    "sectionGap": "48px",
+    "cardPadding": { "sm": "12px", "md": "20px", "lg": "24px", "xl": "36px" }
+  },
+  "radius": {
+    "sm": { "$value": "8px", "$type": "dimension" },
+    "md": { "$value": "12px", "$type": "dimension", "$description": "Inputs, unit pills, icon close buttons" },
+    "lg": { "$value": "14px", "$type": "dimension", "$description": "Primary CTA buttons, delivery slot cards" },
+    "xl": { "$value": "16px", "$type": "dimension", "$description": "Shelf cards, Did You Know callouts" },
+    "2xl": { "$value": "20px", "$type": "dimension", "$description": "Profile/Nutrition cards, order summary" },
+    "3xl": { "$value": "22px", "$type": "dimension", "$description": "Catalog fruit cards" },
+    "hero": { "$value": "28px", "$type": "dimension", "$description": "Hero showcase card, modals, auth card" },
+    "pill": { "$value": "9999px", "$type": "dimension", "$description": "Nav pills, filter chips, badges, toasts" }
+  },
+  "shadow": {
+    "xs": "0 1px 2px rgba(16, 25, 32, 0.04)",
+    "cardHover": "0 14px 34px rgba(16, 25, 32, 0.08)",
+    "hero": "0 24px 60px rgba(16, 25, 32, 0.09)",
+    "ctaForest": "0 10px 24px rgba(13, 56, 41, 0.16)",
+    "toast": "0 14px 34px rgba(13, 56, 41, 0.30)",
+    "modal": "0 25px 50px -12px rgba(16, 25, 32, 0.25)"
+  },
+  "motion": {
+    "viewTransition": { "duration": "0.35s", "easing": [0.22, 1, 0.36, 1] },
+    "drawerSpring": { "type": "spring", "damping": 32, "stiffness": 320 },
+    "modalSpring": { "type": "spring", "damping": 28, "stiffness": 320 },
+    "hoverLiftY": "-4px",
+    "pressScale": 0.98
+  },
+  "breakpoints": {
+    "sm": "640px",
+    "md": "768px",
+    "lg": "1024px",
+    "xl": "1280px"
+  },
+  "zIndex": {
+    "header": 30,
+    "drawerOverlay": 50,
+    "modal": 50,
+    "toast": 50
+  }
+}

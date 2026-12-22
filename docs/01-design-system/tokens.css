@@ -1,0 +1,122 @@
+/**
+ * Fruit Counter Design System — Production CSS Custom Properties
+ * Compatible with Tailwind CSS v4 (@theme) and plain CSS projects.
+ */
+
+:root {
+  /* --- Brand Colors --- */
+  --fc-forest: #0d3829;
+  --fc-forest-hover: #08291e;
+  --fc-forest-light: #134d38;
+  --fc-forest-tint: #e8f1ec;
+  --fc-forest-border: #d4e4da;
+
+  /* --- Neutral Surfaces & Ink (60-30-10 Rule) --- */
+  --fc-cream: #fbf9f5;
+  --fc-cream-dark: #f3efe7;
+  --fc-cream-soft: #f5f2eb;
+  --fc-white: #ffffff;
+  --fc-ink: #101920;
+  --fc-charcoal: #22282b;
+  --fc-slate: #52585c;
+  --fc-muted: #5c6266;
+  --fc-subtle: #6b7175;
+  --fc-placeholder: #8a9094;
+  --fc-hairline: #e6e0d4;
+  --fc-border-strong: #ddd6c9;
+  --fc-border-hover: #c8bfaf;
+  --fc-backdrop: rgba(143, 152, 147, 0.72);
+
+  /* --- Semantic Feedback --- */
+  --fc-success-fg: #1e5b2d;
+  --fc-success-bg: #eff6f1;
+  --fc-warning-fg: #7a4b08;
+  --fc-warning-bg: #fdf3dc;
+  --fc-warning-accent: #e5a323;
+  --fc-error-fg: #a22933;
+  --fc-error-bg: #fcebec;
+  --fc-error-border: #e2c2c4;
+
+  /* --- Typography --- */
+  --fc-font-editorial: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --fc-font-brand: "Playfair Display", Georgia, serif;
+  --fc-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --fc-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* --- Layout & Spacing --- */
+  --fc-container-max: 1280px;
+  --fc-header-h: 72px;
+  --fc-header-h-mobile: 68px;
+  --fc-gutter-x: 40px;
+
+  /* --- Border Radii --- */
+  --fc-radius-sm: 8px;
+  --fc-radius-md: 12px;
+  --fc-radius-lg: 14px;
+  --fc-radius-xl: 16px;
+  --fc-radius-2xl: 20px;
+  --fc-radius-3xl: 22px;
+  --fc-radius-hero: 28px;
+  --fc-radius-pill: 9999px;
+
+  /* --- Elevation --- */
+  --fc-shadow-xs: 0 1px 2px rgba(16, 25, 32, 0.04);
+  --fc-shadow-card-hover: 0 14px 34px rgba(16, 25, 32, 0.08);
+  --fc-shadow-hero: 0 24px 60px rgba(16, 25, 32, 0.09);
+  --fc-shadow-cta: 0 10px 24px rgba(13, 56, 41, 0.16);
+  --fc-shadow-toast: 0 14px 34px rgba(13, 56, 41, 0.30);
+
+  /* --- Dynamic Fruit Accent Slots (overridden per fruit) --- */
+  --fc-fruit-hero: #ffe333;
+  --fc-fruit-hero-secondary: #f6cc12;
+  --fc-fruit-accent: #8b7014;
+  --fc-fruit-tint-bg: #fbf5dc;
+  --fc-fruit-tint-border: #a38629;
+  --fc-fruit-label: #6f580d;
+}
+
+/* Signature Theme Helpers */
+[data-fruit="strawberry"] {
+  --fc-fruit-hero: #dc3f49;
+  --fc-fruit-hero-secondary: #b92935;
+  --fc-fruit-accent: #b53844;
+  --fc-fruit-tint-bg: #f9ecee;
+  --fc-fruit-tint-border: #b53844;
+  --fc-fruit-label: #9b2d39;
+}
+
+[data-fruit="pineapple"] {
+  --fc-fruit-hero: #efece6;
+  --fc-fruit-hero-secondary: #e0dbd1;
+  --fc-fruit-accent: #2f553c;
+  --fc-fruit-tint-bg: #eef2ec;
+  --fc-fruit-tint-border: #3c5e44;
+  --fc-fruit-label: #3a5842;
+}
+
+[data-fruit="banana"] {
+  --fc-fruit-hero: #ffe333;
+  --fc-fruit-hero-secondary: #f6cc12;
+  --fc-fruit-accent: #8b7014;
+  --fc-fruit-tint-bg: #fbf5dc;
+  --fc-fruit-tint-border: #a38629;
+  --fc-fruit-label: #6f580d;
+}
+
+[data-fruit="orange"] {
+  --fc-fruit-hero: #f27a06;
+  --fc-fruit-hero-secondary: #d85e00;
+  --fc-fruit-accent: #b55b18;
+  --fc-fruit-tint-bg: #fbf0e4;
+  --fc-fruit-tint-border: #b76d32;
+  --fc-fruit-label: #8c430e;
+}
+
+[data-fruit="lime"] {
+  --fc-fruit-hero: #0e6b1e;
+  --fc-fruit-hero-secondary: #074512;
+  --fc-fruit-accent: #1e5b2d;
+  --fc-fruit-tint-bg: #ebf3ec;
+  --fc-fruit-tint-border: #1e5b2d;
+  --fc-fruit-label: #1a5228;
+}
