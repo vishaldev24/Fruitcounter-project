@@ -291,20 +291,23 @@ export function FruitDetailView({
             style={{ backgroundColor: fruit.theme.heroBg }}
           >
             {/* Top floating pills */}
-            <div className="pointer-events-none absolute inset-x-5 top-5 z-10 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 font-label text-[10px] font-medium text-[#101920] shadow-sm">
-                FRUIT {fruit.indexLabel} / {String(totalFruits).padStart(2, '0')}
+            <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2 sm:inset-x-5 sm:top-5">
+              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-white px-2.5 py-1 font-label text-[9.5px] font-medium text-[#101920] shadow-sm sm:px-4 sm:py-1.5 sm:text-[10px]">
+                <span className="hidden sm:inline">FRUIT&nbsp;</span>{fruit.indexLabel} / {String(totalFruits).padStart(2, '0')}
               </span>
 
-              <div className="pointer-events-auto inline-flex items-center rounded-full border border-black/10 bg-white/92 p-1 shadow-sm backdrop-blur-md">
+              <div
+                className="pointer-events-auto inline-flex shrink-0 items-center rounded-full border border-black/10 p-0.5 shadow-sm backdrop-blur-md sm:p-1"
+                style={{ backgroundColor: 'rgba(255,255,255,0.96)' }}
+              >
                 <button
                   type="button"
                   onClick={() => setMediaMode('photo')}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                    mediaMode === 'photo'
-                      ? 'bg-[#0D3829] text-white'
-                      : 'text-[#3C4448] hover:text-[#101920]'
-                  }`}
+                  style={{
+                    backgroundColor: mediaMode === 'photo' ? '#0D3829' : 'transparent',
+                    color: mediaMode === 'photo' ? '#FFFFFF' : '#101920',
+                  }}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold transition sm:px-2.5 sm:text-[11px] cursor-pointer"
                 >
                   <ImageIcon className="h-3 w-3" />
                   Whole
@@ -313,11 +316,11 @@ export function FruitDetailView({
                   <button
                     type="button"
                     onClick={() => setMediaMode('cut')}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                      mediaMode === 'cut'
-                        ? 'bg-[#0D3829] text-white'
-                        : 'text-[#3C4448] hover:text-[#101920]'
-                    }`}
+                    style={{
+                      backgroundColor: mediaMode === 'cut' ? '#0D3829' : 'transparent',
+                      color: mediaMode === 'cut' ? '#FFFFFF' : '#101920',
+                    }}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold transition sm:px-2.5 sm:text-[11px] cursor-pointer"
                   >
                     Cut
                   </button>
@@ -325,14 +328,14 @@ export function FruitDetailView({
                 <button
                   type="button"
                   onClick={() => setMediaMode('3d')}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                    mediaMode === '3d'
-                      ? 'bg-[#0D3829] text-white'
-                      : 'text-[#3C4448] hover:text-[#101920]'
-                  }`}
+                  style={{
+                    backgroundColor: mediaMode === '3d' ? '#0D3829' : 'transparent',
+                    color: mediaMode === '3d' ? '#FFFFFF' : '#101920',
+                  }}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold transition sm:px-2.5 sm:text-[11px] cursor-pointer"
                 >
                   <Box className="h-3 w-3" />
-                  3D Live
+                  3D<span className="hidden sm:inline">&nbsp;Live</span>
                 </button>
               </div>
             </div>

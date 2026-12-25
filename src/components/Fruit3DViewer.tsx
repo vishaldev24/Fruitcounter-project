@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { Pause, Play, RotateCcw, ZoomIn, ZoomOut, Move3d } from 'lucide-react';
+import { Pause, Play, RotateCcw, Scissors, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import type { FruitModelConfig } from '../types';
+import {
+  buildCuttableRig,
+  createStudioEnvironment,
+  GLB_MODEL_MAP,
+  loadGLBFruit,
+  type CutAxis,
+  type CuttableRig,
+} from './fruit3dEngine';
 
 interface Fruit3DViewerProps {
   config: FruitModelConfig;
@@ -11,6 +18,7 @@ interface Fruit3DViewerProps {
   bgColorSecondary?: string;
   isDarkBg?: boolean;
   compact?: boolean;
+  allowCut?: boolean;
   className?: string;
 }
 
@@ -1059,22 +1067,49 @@ export function Fruit3DViewer({
   bgColorSecondary,
   isDarkBg = false,
   compact = false,
+  allowCut,
   className = '',
 }: Fruit3DViewerProps) {
+  const canCut = allowCut ?? !compact;
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const slashCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
-  const [hasInteracted, setHasInteracted] = useState(false);
   const [webglError, setWebglError] = useState(false);
+  const [isRealScan, setIsRealScan] = useState(false);
+  const [cutAxis, setCutAxis] = useState<CutAxis>('vertical');
+  const [swipeMode, setSwipeMode] = useState(false);
+  const [openAmount, setOpenAmount] = useState(0); // 0 = whole, 1 = wide open
+  const [cutHint, setCutHint] = useState('');
+
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const autoRotateRef = useRef(true);
+  const rigRef = useRef<CuttableRig | null>(null);
+  const targetOpenRef = useRef(0);
+  const currentOpenRef = useRef(0);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const isDrawingRef = useRef(false);
 
   useEffect(() => {
     autoRotateRef.current = autoRotate;
     if (controlsRef.current) {
-      controlsRef.current.autoRotate = autoRotate;
+      controlsRef.current.autoRotate = autoRotate && !swipeMode;
     }
-  }, [autoRotate]);
+  }, [autoRotate, swipeMode]);
+
+  useEffect(() => {
+    targetOpenRef.current = openAmount;
+  }, [openAmount]);
+
+  // Reset cut state cleanly whenever the fruit changes
+  useEffect(() => {
+    setOpenAmount(0);
+    setSwipeMode(false);
+    setCutAxis('vertical');
+    targetOpenRef.current = 0;
+    currentOpenRef.current = 0;
+    setIsRealScan(Boolean(GLB_MODEL_MAP[config.type]));
+  }, [config.type]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1097,18 +1132,18 @@ export function Fruit3DViewer({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 0.96;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.localClippingEnabled = true;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const envTex = createStudioEnvironment(renderer);
     scene.environment = envTex;
 
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-    camera.position.set(0.55, 0.48, 4.35);
+    camera.position.set(0.55, 0.42, 4.75);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -1116,45 +1151,98 @@ export function Fruit3DViewer({
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
     controls.minDistance = 2.4;
-    controls.maxDistance = 6.8;
+    controls.maxDistance = 7.6;
     controls.autoRotate = autoRotateRef.current;
-    controls.autoRotateSpeed = 2.4;
+    controls.autoRotateSpeed = 2.0;
     controlsRef.current = controls;
 
-    const onStart = () => setHasInteracted(true);
-    controls.addEventListener('start', onStart);
-
-    // Studio lighting rig
-    const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.1);
-    keyLight.position.set(3.5, 5, 4);
+    // 3-point soft photography studio lighting rig matching Blender renders
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.0);
+    keyLight.position.set(3.8, 5.2, 4.2);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.85);
-    fillLight.position.set(-4, 1.5, 2);
+    const fillLight = new THREE.DirectionalLight(0xeef5ff, 0.95);
+    fillLight.position.set(-4.2, 1.8, 2.4);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    rimLight.position.set(-1.5, 3, -4);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    rimLight.position.set(-1.5, 3.2, -4.4);
     scene.add(rimLight);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x80786c, 0.7);
+    const hemi = new THREE.HemisphereLight(0xfffdf8, 0x9b907f, 0.72);
     scene.add(hemi);
 
-    const fruitModel = buildFruitModel(config);
-    scene.add(fruitModel);
+    const modelRoot = new THREE.Group();
+    scene.add(modelRoot);
 
     const shadow = createContactShadow();
+    shadow.position.y = -1.16;
     scene.add(shadow);
+
+    let disposed = false;
+    let activeRig: CuttableRig | null = null;
+
+    const mountModel = (rawGroup: THREE.Group, isScan: boolean) => {
+      if (disposed) return;
+      if (activeRig) {
+        modelRoot.remove(activeRig.container);
+        activeRig.dispose();
+        activeRig = null;
+      }
+      const rig = buildCuttableRig(rawGroup, config, cutAxis);
+      rig.setOpenAmount(currentOpenRef.current);
+      modelRoot.add(rig.container);
+      activeRig = rig;
+      rigRef.current = rig;
+      setCutHint(rig.cutHint);
+      setIsRealScan(isScan);
+    };
+
+    // For real Blender GLB scans, wait cleanly for the scan (no cartoonish flash!)
+    const glbMapping = GLB_MODEL_MAP[config.type];
+    if (!glbMapping) {
+      mountModel(buildFruitModel(config), false);
+    } else {
+      setIsRealScan(false);
+      loadGLBFruit(glbMapping)
+        .then((glbGroup) => {
+          if (!disposed) {
+            mountModel(glbGroup, true);
+          }
+        })
+        .catch(() => {
+          if (!disposed) {
+            mountModel(buildFruitModel(config), false);
+          }
+        });
+    }
 
     const clock = new THREE.Clock();
     let frameId = 0;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      // Gentle living bob
-      fruitModel.position.y = Math.sin(t * 1.45) * 0.05;
-      shadow.scale.setScalar(1 - Math.sin(t * 1.45) * 0.045);
+      const dt = Math.min(0.05, clock.getDelta());
+      const t = clock.elapsedTime;
+
+      // Damped smooth open/close interpolation for silky cut feel
+      const diff = targetOpenRef.current - currentOpenRef.current;
+      if (Math.abs(diff) > 0.001) {
+        currentOpenRef.current += diff * Math.min(1, dt * 8.5);
+        activeRig?.setOpenAmount(currentOpenRef.current);
+      }
+
+      activeRig?.updateFX(dt);
+
+      // Gentle living bob when whole, steady inspection when cut open
+      const bobAmp = THREE.MathUtils.lerp(0.048, 0.015, currentOpenRef.current);
+      modelRoot.position.y = Math.sin(t * 1.4) * bobAmp;
+      shadow.scale.set(
+        1 + currentOpenRef.current * 0.24 - Math.sin(t * 1.4) * 0.03,
+        1 + currentOpenRef.current * 0.14,
+        1
+      );
+
       controls.update();
       renderer.render(scene, camera);
     };
@@ -1168,16 +1256,24 @@ export function Fruit3DViewer({
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
+          if (slashCanvasRef.current) {
+            slashCanvasRef.current.width = w;
+            slashCanvasRef.current.height = h;
+          }
         }
       }
     });
     resizeObserver.observe(container);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
-      controls.removeEventListener('start', onStart);
       controls.dispose();
+      if (activeRig) {
+        activeRig.dispose();
+      }
+      rigRef.current = null;
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();
@@ -1191,14 +1287,51 @@ export function Fruit3DViewer({
         }
       });
       envTex.dispose();
-      pmrem.dispose();
       renderer.dispose();
     };
-  }, [config.type, config.primaryColor, config.secondaryColor, config.leafColor, config.scale]);
+  }, [config.type, config.primaryColor, config.secondaryColor, config.leafColor, config.scale, cutAxis]);
+
+  const triggerCutOpen = () => {
+    setSwipeMode(false);
+    if (openAmount > 0.15) {
+      setOpenAmount(0);
+    } else {
+      setAutoRotate(false);
+      // Orient camera slightly forward to admire the juicy cut interior
+      if (cameraRef.current && controlsRef.current) {
+        if (cutAxis === 'vertical') {
+          cameraRef.current.position.set(0.28, 0.22, 5.15);
+        } else {
+          cameraRef.current.position.set(0.15, 2.7, 4.55);
+        }
+        controlsRef.current.target.set(0, 0, 0);
+        controlsRef.current.update();
+      }
+      rigRef.current?.triggerSliceFX();
+      setOpenAmount(0.82);
+    }
+  };
+
+  const handleAxisSwitch = (axis: CutAxis) => {
+    if (axis === cutAxis) return;
+    setCutAxis(axis);
+    if (openAmount > 0.1 && cameraRef.current && controlsRef.current) {
+      if (axis === 'vertical') {
+        cameraRef.current.position.set(0.28, 0.22, 5.15);
+      } else {
+        cameraRef.current.position.set(0.15, 2.7, 4.55);
+      }
+      controlsRef.current.target.set(0, 0, 0);
+      controlsRef.current.update();
+    }
+  };
 
   const handleReset = () => {
+    setOpenAmount(0);
+    setSwipeMode(false);
+    setAutoRotate(true);
     if (cameraRef.current && controlsRef.current) {
-      cameraRef.current.position.set(0.55, 0.48, 4.35);
+      cameraRef.current.position.set(0.55, 0.42, 4.75);
       controlsRef.current.target.set(0, 0, 0);
       controlsRef.current.update();
     }
@@ -1207,10 +1340,80 @@ export function Fruit3DViewer({
   const handleZoom = (delta: number) => {
     if (!cameraRef.current || !controlsRef.current) return;
     const dir = cameraRef.current.position.clone().sub(controlsRef.current.target);
-    const len = THREE.MathUtils.clamp(dir.length() + delta, 2.4, 6.8);
+    const len = THREE.MathUtils.clamp(dir.length() + delta, 2.2, 6.8);
     dir.setLength(len);
     cameraRef.current.position.copy(controlsRef.current.target).add(dir);
     controlsRef.current.update();
+  };
+
+  // Interactive finger / mouse swipe-to-cut trail
+  const clearSlash = () => {
+    const cv = slashCanvasRef.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    ctx?.clearRect(0, 0, cv.width, cv.height);
+  };
+
+  const onSlashDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    swipeStartRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    isDrawingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    clearSlash();
+  };
+
+  const onSlashMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingRef.current || !swipeStartRef.current || !slashCanvasRef.current) return;
+    const cv = slashCanvasRef.current;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const rect = cv.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    // Glowing silver chef's blade slash trail
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(swipeStartRef.current.x, swipeStartRef.current.y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(swipeStartRef.current.x, swipeStartRef.current.y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const onSlashUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingRef.current || !swipeStartRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const dx = e.clientX - rect.left - swipeStartRef.current.x;
+    const dy = e.clientY - rect.top - swipeStartRef.current.y;
+    const dist = Math.hypot(dx, dy);
+    isDrawingRef.current = false;
+    swipeStartRef.current = null;
+    setTimeout(clearSlash, 260);
+    if (dist > 45) {
+      const nextAxis: CutAxis = Math.abs(dy) >= Math.abs(dx) ? 'vertical' : 'cross';
+      setCutAxis(nextAxis);
+      setSwipeMode(false);
+      setAutoRotate(false);
+      if (cameraRef.current && controlsRef.current) {
+        if (nextAxis === 'vertical') cameraRef.current.position.set(0.28, 0.25, 4.3);
+        else cameraRef.current.position.set(0.15, 2.25, 3.65);
+        controlsRef.current.target.set(0, 0, 0);
+        controlsRef.current.update();
+      }
+      setTimeout(() => {
+        rigRef.current?.triggerSliceFX();
+        setOpenAmount(0.85);
+      }, 40);
+    }
   };
 
   const bgGradient = bgColorSecondary
@@ -1219,7 +1422,7 @@ export function Fruit3DViewer({
 
   const btnStyle = isDarkBg
     ? 'bg-white/18 text-white hover:bg-white/30 border-white/25'
-    : 'bg-white/80 text-[#101920] hover:bg-white border-black/10';
+    : 'bg-white/85 text-[#101920] hover:bg-white border-black/10';
 
   if (webglError) {
     return (
@@ -1234,62 +1437,168 @@ export function Fruit3DViewer({
     );
   }
 
+  const isCutOpen = openAmount > 0.08;
+
   return (
     <div
       className={`relative overflow-hidden select-none ${className}`}
       style={{ background: bgGradient }}
     >
-      {/* Subtle editorial studio vignette glow */}
+      {/* Studio vignette glow */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background: isDarkBg
-            ? 'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.14) 0%, transparent 62%)'
-            : 'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.38) 0%, transparent 65%)',
+            ? 'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.16) 0%, transparent 62%)'
+            : 'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.42) 0%, transparent 66%)',
         }}
       />
 
       <div
         ref={containerRef}
-        className="h-full w-full cursor-grab active:cursor-grabbing"
+        className={`h-full w-full ${swipeMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
         aria-label={`Interactive 3D view of ${config.type}`}
       />
 
-      {/* Interactive hint */}
-      {!compact && (
+      {/* Interactive Swipe-to-Cut Blade Overlay */}
+      <canvas
+        ref={slashCanvasRef}
+        width={600}
+        height={600}
+        onPointerDown={onSlashDown}
+        onPointerMove={onSlashMove}
+        onPointerUp={onSlashUp}
+        onPointerCancel={onSlashUp}
+        className={`absolute inset-0 z-10 h-full w-full ${
+          swipeMode ? 'pointer-events-auto cursor-crosshair touch-none' : 'pointer-events-none'
+        }`}
+      />
+
+      {/* Real Blender Scan Badge (subtle top-left when below header pills) */}
+      {!compact && isRealScan && (
         <div
-          className={`pointer-events-none absolute bottom-4 left-4 hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition-opacity duration-500 sm:flex ${
-            hasInteracted ? 'opacity-0' : 'opacity-100'
-          } ${
+          className={`pointer-events-none absolute left-3 top-12 z-10 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[9.5px] font-semibold tracking-wide backdrop-blur-md sm:left-4 sm:top-16 sm:text-[10px] ${
             isDarkBg
-              ? 'border-white/20 bg-black/25 text-white'
-              : 'border-black/10 bg-white/78 text-[#101920]'
+              ? 'border-white/20 bg-black/30 text-white'
+              : 'border-black/10 bg-white/80 text-[#0D3829]'
           }`}
         >
-          <Move3d className="h-3.5 w-3.5" />
-          <span>Drag to rotate 360°</span>
+          <Sparkles className="h-2.5 w-2.5" />
+          <span>Blender PBR Scan</span>
         </div>
       )}
 
-      {/* Compact 3D control pill */}
+      {/* Swipe instruction banner */}
+      {canCut && swipeMode && (
+        <div className="pointer-events-none absolute inset-x-0 top-16 z-20 flex justify-center px-4">
+          <span className="rounded-full bg-[#0D3829]/92 px-3.5 py-1.5 text-[11px] font-semibold text-[#FFE333] shadow-lg backdrop-blur-md">
+            Swipe across fruit to slice (vertical or horizontal)
+          </span>
+        </div>
+      )}
+
+      {/* Live Cut Controls Strip (appears smoothly when fruit is sliced!) */}
+      {canCut && isCutOpen && (
+        <div
+          className="absolute inset-x-3 bottom-14 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/10 px-3 py-2 shadow-lg backdrop-blur-md sm:inset-x-4 sm:bottom-[58px]"
+          style={{ backgroundColor: 'rgba(255,255,255,0.95)' }}
+        >
+          <div className="flex items-center gap-1 rounded-full bg-[#EFEBE2] p-0.5">
+            <button
+              type="button"
+              onClick={() => handleAxisSwitch('vertical')}
+              style={{
+                backgroundColor: cutAxis === 'vertical' ? '#0D3829' : 'transparent',
+                color: cutAxis === 'vertical' ? '#FFFFFF' : '#101920',
+              }}
+              className="rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer"
+            >
+              Vert
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAxisSwitch('cross')}
+              style={{
+                backgroundColor: cutAxis === 'cross' ? '#0D3829' : 'transparent',
+                color: cutAxis === 'cross' ? '#FFFFFF' : '#101920',
+              }}
+              className="rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer"
+            >
+              Cross
+            </button>
+          </div>
+
+          <label className="flex min-w-[100px] flex-1 items-center gap-2 text-[10.5px] font-semibold text-[#101920]">
+            <span className="hidden sm:inline text-[#5C6266]">Open</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(openAmount * 100)}
+              onChange={(e) => setOpenAmount(Number(e.target.value) / 100)}
+              className="h-1.5 w-full cursor-pointer accent-[#0D3829]"
+            />
+          </label>
+
+          {cutHint && (
+            <span className="hidden text-[10px] font-medium text-[#5C6266] sm:inline">
+              {cutHint}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Bottom Left: Interactive Cut Mode Bar */}
+      {canCut && (
+        <div
+          className="absolute bottom-3 left-3 z-20 flex items-center gap-1 rounded-full border border-black/10 p-1 shadow-md backdrop-blur-md sm:bottom-4 sm:left-4"
+          style={{ backgroundColor: 'rgba(255,255,255,0.96)' }}
+        >
+          <button
+            type="button"
+            onClick={triggerCutOpen}
+            style={{
+              backgroundColor: isCutOpen ? '#0D3829' : 'transparent',
+              color: isCutOpen ? '#FFFFFF' : '#101920',
+            }}
+            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition cursor-pointer"
+          >
+            <Scissors className="h-3 w-3" />
+            <span>{isCutOpen ? 'Close' : 'Cut Open'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSwipeMode((v) => !v)}
+            style={{
+              backgroundColor: swipeMode ? '#DC3F49' : 'transparent',
+              color: swipeMode ? '#FFFFFF' : '#3C4448',
+            }}
+            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition cursor-pointer"
+          >
+            <span>Swipe Cut</span>
+          </button>
+        </div>
+      )}
+
+      {/* Compact 3D control pill (bottom-right) */}
       <div
-        className={`absolute bottom-4 right-4 flex items-center gap-1.5 ${
+        className={`absolute bottom-3 right-3 z-20 flex items-center gap-1 sm:bottom-4 sm:right-4 sm:gap-1.5 ${
           compact ? 'scale-90 origin-bottom-right' : ''
         }`}
       >
         <button
           type="button"
-          onClick={() => handleZoom(-0.7)}
+          onClick={() => handleZoom(-0.65)}
           title="Zoom in"
-          className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${btnStyle}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition sm:h-8 sm:w-8 cursor-pointer ${btnStyle}`}
         >
           <ZoomIn className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
-          onClick={() => handleZoom(0.7)}
+          onClick={() => handleZoom(0.65)}
           title="Zoom out"
-          className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${btnStyle}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition sm:h-8 sm:w-8 cursor-pointer ${btnStyle}`}
         >
           <ZoomOut className="h-3.5 w-3.5" />
         </button>
@@ -1297,7 +1606,7 @@ export function Fruit3DViewer({
           type="button"
           onClick={() => setAutoRotate((v) => !v)}
           title={autoRotate ? 'Pause spin' : 'Auto spin'}
-          className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${btnStyle}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition sm:h-8 sm:w-8 cursor-pointer ${btnStyle}`}
         >
           {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
         </button>
@@ -1305,7 +1614,7 @@ export function Fruit3DViewer({
           type="button"
           onClick={handleReset}
           title="Reset 3D view"
-          className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${btnStyle}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition sm:h-8 sm:w-8 cursor-pointer ${btnStyle}`}
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </button>
