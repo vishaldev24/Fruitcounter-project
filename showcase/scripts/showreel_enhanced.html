@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fruit Counter — Design System Showreel (56.3s)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================================
+       FRUIT COUNTER DESIGN TOKENS (design-tokens.json + tokens.css)
+    ===================================================================== */
+    :root {
+      --fc-forest: #0D3829;
+      --fc-forest-hover: #08291E;
+      --fc-forest-light: #134D38;
+      --fc-forest-tint: #E8F1EC;
+      --fc-forest-border: #D4E4DA;
+
+      --fc-cream: #FBF9F5;
+      --fc-cream-dark: #F3EFE7;
+      --fc-cream-soft: #F5F2EB;
+      --fc-white: #FFFFFF;
+      --fc-ink: #101920;
+      --fc-charcoal: #22282B;
+      --fc-slate: #52585C;
+      --fc-muted: #5C6266;
+      --fc-subtle: #6B7175;
+      --fc-placeholder: #8A9094;
+      --fc-hairline: #E6E0D4;
+      --fc-border-strong: #DDD6C9;
+      --fc-backdrop: rgba(143, 152, 147, 0.72);
+
+      --fc-success-fg: #1E5B2D;
+      --fc-success-bg: #EFF6F1;
+      --fc-warning-fg: #7A4B08;
+      --fc-warning-bg: #FDF3DC;
+      --fc-warning-accent: #E5A323;
+      --fc-error-fg: #A22933;
+      --fc-error-bg: #FCEBEC;
+      --fc-toast-yellow: #FFE333;
+
+      --fc-font-editorial: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      --fc-font-brand: 'Playfair Display', Georgia, serif;
+      --fc-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --fc-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --gallery-bg: #111412;
+      --stage-w: 1080px;
+      --stage-h: 1080px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 40%, #1A1F1C 0%, var(--gallery-bg) 70%);
+      color: var(--fc-cream);
+      font-family: var(--fc-font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       PLAYER SHELL & RESPONSIVE STAGE (1:1 | 16:9 | 9:16)
+    ===================================================================== */
+    .player-shell {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 12px;
+      gap: 10px;
+    }
+
+    .stage-viewport {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-frame {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 36px 96px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: var(--fc-cream);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Inner fixed 1080x1080 artboard scaled smoothly inside frame */
+    .stage-scaler {
+      position: relative;
+      width: 1080px;
+      height: 1080px;
+      transform-origin: center center;
+      flex-shrink: 0;
+      background: var(--fc-cream);
+      user-select: none;
+      overflow: hidden;
+    }
+
+    /* Play overlay on frame 0 */
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 25, 32, 0.24);
+      backdrop-filter: blur(5px);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      cursor: pointer;
+    }
+    .start-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .start-btn {
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: var(--fc-forest);
+      color: var(--fc-cream);
+      border: 3px solid rgba(251, 249, 245, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .start-overlay:hover .start-btn {
+      transform: scale(1.06);
+      background: var(--fc-forest-hover);
+    }
+    .start-label {
+      margin-top: 20px;
+      font-family: var(--fc-font-mono);
+      font-size: 15px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--fc-white);
+      background: rgba(13, 56, 41, 0.94);
+      padding: 9px 20px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Live Designer Token Inspector HUD (Toggle: T) */
+    .token-hud {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      z-index: 80;
+      width: 310px;
+      background: rgba(16, 25, 32, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 14px 16px;
+      color: var(--fc-cream);
+      font-family: var(--fc-font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+    }
+    .token-hud.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 6px;
+      margin-top: 6px;
+    }
+    .hud-k { color: rgba(255, 255, 255, 0.56); }
+    .hud-v { color: #FFE333; text-align: right; }
+
+    /* Continuous overlapping scenes */
+    .scene {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1080px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+    .scene.rendered {
+      visibility: visible;
+    }
+
+    /* Typography Utility */
+    .mono { font-family: var(--fc-font-mono); }
+    .editorial { font-family: var(--fc-font-editorial); }
+    .brand-serif { font-family: var(--fc-font-brand); }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* =====================================================================
+       MINIMALIST TRANSPORT BAR & CHAPTER STRIP
+    ===================================================================== */
+    .chrome-bar {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .scrub-wrap {
+      position: relative;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .scrub-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .scrub-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #E5A323, #FFE333);
+    }
+    .scrub-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+    .scrub-tick {
+      position: absolute;
+      top: -3px;
+      width: 2px;
+      height: 11px;
+      border-radius: 1px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      opacity: 0.72;
+    }
+    .scrub-tooltip {
+      position: absolute;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: rgba(16, 25, 32, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #FFE333;
+      font-family: var(--fc-font-mono);
+      font-size: 10.5px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .scrub-wrap:hover .scrub-tooltip { opacity: 1; }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .controls-left, .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--fc-cream);
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 9999px;
+      font-family: var(--fc-font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .ctrl-btn.on {
+      background: var(--fc-forest);
+      border-color: #2B7056;
+      color: #FFE333;
+    }
+    .aspect-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 9999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .aspect-btn {
+      background: transparent;
+      border: none;
+      color: rgba(251, 249, 245, 0.65);
+      font-family: var(--fc-font-mono);
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .aspect-btn.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+    }
+
+    .time-readout {
+      font-family: var(--fc-font-mono);
+      font-size: 11px;
+      color: rgba(251, 249, 245, 0.78);
+      font-variant-numeric: tabular-nums;
+      margin-left: 4px;
+    }
+
+    .beat-strip {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .beat-strip::-webkit-scrollbar { display: none; }
+    .beat-dot {
+      flex-shrink: 0;
+      font-family: var(--fc-font-mono);
+      font-size: 9.5px;
+      padding: 3.5px 9px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .beat-dot:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .beat-dot.current {
+      background: rgba(255, 227, 51, 0.2);
+      border-color: rgba(255, 227, 51, 0.65);
+      color: #FFE333;
+    }
+
+    /* =====================================================================
+       SCENE BASE BACKGROUNDS
+    ===================================================================== */
+    #s1  { background: #F27A06; }
+    #s2  { background: var(--fc-cream); }
+    #s3  { background: var(--fc-white); }
+    #s4  { background: var(--fc-forest); }
+    #s5  { background: var(--fc-cream); perspective: 1400px; }
+    #s6  { background: var(--fc-white); }
+    #s7  { background: var(--fc-cream); }
+    #s8  { background: var(--fc-cream); }
+    #s9  { background: var(--fc-ink); }
+    #s10 { background: #E5A323; }
+    #s11 { background: #FBF5DC; }
+    #s12 { background: var(--fc-cream); }
+    #s13 { background: var(--fc-cream); }
+    #s14 { background: var(--fc-white); }
+    #s15 { background: var(--fc-cream); }
+    #s16 { background: #181E1B; }
+    #s17 { background: var(--fc-cream); }
+    #s18 { background: var(--fc-cream); }
+    #s19 { background: #EAE6DD; perspective: 1400px; }
+    #s20 { background: var(--fc-cream); }
+
+    /* CAPTURE MODE OVERRIDE — Pure edge-to-edge 1080x1080 master */
+    html, body {
+      width: 1080px !important;
+      height: 1080px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      background: #FBF9F5 !important;
+    }
+    .player-shell {
+      width: 1080px !important;
+      height: 1080px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: block !important;
+    }
+    .stage-viewport {
+      width: 1080px !important;
+      height: 1080px !important;
+      display: block !important;
+    }
+    .stage-frame {
+      width: 1080px !important;
+      height: 1080px !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      transition: none !important;
+    }
+    .stage-scaler {
+      width: 1080px !important;
+      height: 1080px !important;
+      transform: none !important;
+    }
+    .chrome-bar, .start-overlay, .token-hud {
+      display: none !important;
+      visibility: hidden !important;
+    }
+    .logo-blend {
+      mix-blend-mode: multiply;
+    }
+    .photo-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .bg-ken {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      will-change: transform;
+      transform-origin: center center;
+    }
+  </style>
+</head>
+<body>
+  <div class="player-shell">
+    <!-- Responsive Stage Viewport -->
+    <div class="stage-viewport" id="stageViewport">
+      <div class="stage-frame" id="stageFrame">
+        <div class="stage-scaler" id="stage">
+
+          <!-- Start Overlay -->
+          <div class="start-overlay" id="startOverlay">
+            <div class="start-btn" aria-label="Play showcase">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor" style="margin-left:5px;">
+                <polygon points="5,3 19,12 5,21" />
+              </svg>
+            </div>
+            <div class="start-label">Fruit Counter · Design System Showreel · 56.3s</div>
+          </div>
+
+          <!-- Live Designer Tokens HUD (Toggle: T) -->
+          <div class="token-hud" id="tokenHud">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span id="hudTitle" style="color:#FFFFFF; font-weight:500;">01 · Type &amp; Bézier</span>
+              <span style="font-size:10px; padding:2px 7px; border-radius:9999px; background:#0D3829; color:#FFE333;">SPEC</span>
+            </div>
+            <div class="hud-row"><span class="hud-k">Tokens</span><span class="hud-v" id="hudTokens">--fc-fruit-orange</span></div>
+            <div class="hud-row"><span class="hud-k">Easing</span><span class="hud-v" id="hudEase">cubic(0.22,1,0.36,1)</span></div>
+            <div class="hud-row"><span class="hud-k">Ref</span><span class="hud-v" id="hudRef">typography-spacing.md</span></div>
+          </div>
+
+          <!-- Shared reusable botanical SVG defs (Studio lighting, soft shadows, grain) -->
+          <svg width="0" height="0" style="position:absolute;">
+            <defs>
+              <radialGradient id="g-straw" cx="36%" cy="28%" r="68%">
+                <stop offset="0%" stop-color="#FF7B85"/>
+                <stop offset="44%" stop-color="#DC3F49"/>
+                <stop offset="100%" stop-color="#8A1421"/>
+              </radialGradient>
+              <radialGradient id="g-orange" cx="34%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#FFAC42"/>
+                <stop offset="52%" stop-color="#F27A06"/>
+                <stop offset="100%" stop-color="#A84300"/>
+              </radialGradient>
+              <linearGradient id="g-banana" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#FFF078"/>
+                <stop offset="55%" stop-color="#FFE333"/>
+                <stop offset="100%" stop-color="#C9A206"/>
+              </linearGradient>
+              <radialGradient id="g-mango" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#FFE066"/>
+                <stop offset="48%" stop-color="#FFBD2E"/>
+                <stop offset="100%" stop-color="#B86609"/>
+              </radialGradient>
+              <radialGradient id="g-lime" cx="36%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#4FB848"/>
+                <stop offset="56%" stop-color="#0E6B1E"/>
+                <stop offset="100%" stop-color="#063B10"/>
+              </radialGradient>
+              <radialGradient id="g-pine" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#F6CE52"/>
+                <stop offset="55%" stop-color="#CC8A1E"/>
+                <stop offset="100%" stop-color="#7A4B08"/>
+              </radialGradient>
+              <radialGradient id="g-dragon" cx="38%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#F06AA4"/>
+                <stop offset="55%" stop-color="#D83B7B"/>
+                <stop offset="100%" stop-color="#871645"/>
+              </radialGradient>
+              <radialGradient id="g-grape" cx="34%" cy="28%" r="70%">
+                <stop offset="0%" stop-color="#8A57AD"/>
+                <stop offset="52%" stop-color="#4A2C5E"/>
+                <stop offset="100%" stop-color="#22102E"/>
+              </radialGradient>
+              <radialGradient id="g-spec" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+              </radialGradient>
+              <pattern id="hatch-mint" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="14" stroke="#E8F1EC" stroke-width="4" stroke-opacity="0.88" />
+              </pattern>
+            </defs>
+          </svg>
+
+          <!-- ===============================================================
+               BEAT 1: [0.0s–2.2s] GIANT TYPE ANATOMY & BÉZIER NODES
+          ================================================================ -->
+          <section class="scene" id="s1">
+            <svg width="1080" height="1080" viewBox="0 0 1080 1080">
+              <!-- Metric hairlines -->
+              <g stroke="#101920" stroke-opacity="0.22" stroke-width="1.5">
+                <line x1="0" y1="205" x2="1080" y2="205" />
+                <line x1="0" y1="312" x2="1080" y2="312" stroke-dasharray="6 7" />
+                <line x1="0" y1="448" x2="1080" y2="448" />
+                <line x1="0" y1="762" x2="1080" y2="762" />
+                <line x1="0" y1="868" x2="1080" y2="868" stroke-dasharray="6 7" />
+                <line x1="168" y1="0" x2="168" y2="1080" stroke-opacity="0.12" />
+                <line x1="912" y1="0" x2="912" y2="1080" stroke-opacity="0.12" />
+              </g>
+              <g font-family="'IBM Plex Mono', monospace" font-size="13" fill="#101920" opacity="0.65" letter-spacing="0.12em">
+                <text x="28" y="196">ASCENDER · 84PX</text>
+                <text x="28" y="439">X-HEIGHT</text>
+                <text x="28" y="753">BASELINE · LH 0.96</text>
+                <text x="1052" y="196" text-anchor="end">TRACK -0.025EM</text>
+              </g>
+
+              <!-- Giant Fc Glyph -->
+              <g id="s1-glyph-g" style="transform-origin:540px 540px;">
+                <text x="540" y="756" text-anchor="middle"
+                      font-family="'Cormorant Garamond', Georgia, serif"
+                      font-size="710" font-weight="500" font-style="italic"
+                      fill="#101920" stroke="#101920" stroke-width="2"
+                      style="letter-spacing:-0.04em;">Fc</text>
+              </g>
+
+              <!-- Bézier handles & white anchor nodes -->
+              <g id="s1-nodes">
+                <line x1="389" y1="262" x2="565" y2="215" stroke="#FFFFFF" stroke-width="2.2" />
+                <line x1="600" y1="340" x2="765" y2="340" stroke="#FFFFFF" stroke-width="2.2" />
+                <line x1="265" y1="538" x2="430" y2="538" stroke="#FFFFFF" stroke-width="2.2" />
+                <line x1="670" y1="560" x2="815" y2="478" stroke="#FFFFFF" stroke-width="2.2" />
+                <rect x="380" y="253" width="18" height="18" fill="#FFFFFF" stroke="#101920" stroke-width="2.5" />
+                <rect x="591" y="331" width="18" height="18" fill="#FFFFFF" stroke="#101920" stroke-width="2.5" />
+                <rect x="256" y="529" width="18" height="18" fill="#FFFFFF" stroke="#101920" stroke-width="2.5" />
+                <rect x="661" y="551" width="18" height="18" fill="#FFFFFF" stroke="#101920" stroke-width="2.5" />
+                <rect x="380" y="711" width="18" height="18" fill="#FFFFFF" stroke="#101920" stroke-width="2.5" />
+                <rect x="758" y="698" width="18" height="18" fill="#FFFFFF" stroke="#101920" stroke-width="2.5" />
+                <circle cx="565" cy="215" r="6" fill="#101920" stroke="#FFFFFF" stroke-width="2.2" />
+                <circle cx="765" cy="340" r="6" fill="#101920" stroke="#FFFFFF" stroke-width="2.2" />
+                <circle cx="430" cy="538" r="6" fill="#101920" stroke="#FFFFFF" stroke-width="2.2" />
+                <circle cx="815" cy="478" r="6" fill="#101920" stroke="#FFFFFF" stroke-width="2.2" />
+
+                <g font-family="'IBM Plex Mono', monospace" font-size="20" font-weight="500" fill="#FFFFFF">
+                  <text x="242" y="246">44 / 263</text>
+                  <text x="618" y="316">52 / 340</text>
+                  <text x="118" y="530">X:265 Y:538</text>
+                  <text x="692" y="588">R:0.96 LH</text>
+                  <text x="234" y="746">X:389 Y:720</text>
+                  <text x="786" y="720">-0.025em</text>
+                </g>
+              </g>
+            </svg>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 2: [2.2s–4.2s] TYPEFACE TRIO + WEIGHT SCALE
+          ================================================================ -->
+          <section class="scene" id="s2">
+            <div style="height:100%; display:flex; flex-direction:column; justify-content:center; padding:0 84px;">
+              <div id="s2-eye" class="mono" style="font-size:17px; letter-spacing:0.18em; color:#5C6266; margin-bottom:20px;">TYPEFACE 01 / 04 · DISPLAY</div>
+              <div style="height:1.5px; background:#E6E0D4; width:100%; margin-bottom:36px;"></div>
+              <div id="s2-main" style="font-size:106px; line-height:1.02; color:#101920; letter-spacing:-0.025em; font-family:var(--fc-font-editorial);">Cormorant Garamond</div>
+              <div id="s2-sample" style="font-size:38px; color:#52585C; margin-top:26px;">Find your fresh pick.</div>
+              <div style="height:1.5px; background:#E6E0D4; width:100%; margin-top:46px; margin-bottom:22px;"></div>
+              <div style="display:flex; justify-content:space-between; font-family:var(--fc-font-mono); font-size:16px; color:#6B7175; letter-spacing:0.08em;">
+                <span id="s2-meta-l">Weight 400–500</span>
+                <span id="s2-meta-r">LH 0.96–1.60 · Tracking +0.14em</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 3: [4.2s–5.8s] EDITORIAL WORDMARK BASELINE LOCK
+          ================================================================ -->
+          <section class="scene" id="s3">
+            <div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 72px; position:relative;">
+              <!-- Kerning hairline rails -->
+              <div style="position:absolute; left:0; right:0; top:430px; height:1px; background:#E6E0D4;"></div>
+              <div style="position:absolute; left:0; right:0; top:606px; height:1px; background:#0D3829; opacity:0.35;"></div>
+
+              <div id="s3-phrase" class="editorial" style="font-size:112px; color:#101920; letter-spacing:-0.03em; line-height:1; position:absolute;">Find your fresh pick.</div>
+              <div id="s3-lock" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; position:absolute; opacity:0;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/logo.webp" alt="Fruit Counter Logo" class="logo-blend" style="width:360px; height:360px; object-fit:contain;" />
+                <div class="mono" style="font-size:15px; letter-spacing:0.18em; color:#0D3829; margin-top:-12px;">FRESH MARKET · 30 INDIAN FRUITS · INR</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 4: [5.8s–7.8s] DIAGONAL-HATCHED TASTE PROFILE MATRIX
+          ================================================================ -->
+          <section class="scene" id="s4">
+            <div style="position:absolute; inset:68px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                <div>
+                  <div class="mono" style="font-size:16px; letter-spacing:0.16em; color:#D4E4DA;">TASTE &amp; SEASONAL MATRIX · #0D3829</div>
+                  <div id="s4-title" class="editorial" style="font-size:74px; color:#FBF9F5; line-height:1; margin-top:10px;">Sweetness</div>
+                </div>
+                <div id="s4-num" class="tabular" style="font-size:116px; font-weight:600; color:#FFE333; line-height:0.9;">78%</div>
+              </div>
+
+              <!-- 7 Diagonal-Hatched Columns on Grid -->
+              <div id="s4-chart" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:16px; height:560px; align-items:end; border-left:1px solid rgba(232,241,236,0.28); border-right:1px solid rgba(232,241,236,0.28); padding:0 16px;"></div>
+
+              <div style="display:flex; justify-content:space-between; border-top:1px solid rgba(232,241,236,0.28); padding-top:18px; font-family:var(--fc-font-mono); font-size:14px; color:#D4E4DA; letter-spacing:0.1em;">
+                <span>SWEET 78%</span><span>TART 52%</span><span>JUICY 88%</span><span>WATER 91%</span><span>NOV–MAR</span><span>₹15–₹310</span><span>30 FRUITS</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 5: [7.8s–10.6s] FANNED 5-SCREEN DESKTOP DECK
+          ================================================================ -->
+          <section class="scene" id="s5">
+            <div style="position:absolute; top:66px; left:68px; right:68px; display:flex; justify-content:space-between; align-items:center;">
+              <span class="mono" style="font-size:16px; letter-spacing:0.15em; color:#5C6266;">LIVE SCREENS · 01–10</span>
+              <span class="mono" style="font-size:16px; color:#0D3829;">RESPONSIVE DESKTOP</span>
+            </div>
+            <div id="s5-deck" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; transform-style:preserve-3d;"></div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 6: [10.6s–12.6s] PILL ANATOMY & 4PX/8PX GRID SNAP
+          ================================================================ -->
+          <section class="scene" id="s6">
+            <svg width="1080" height="1080" viewBox="0 0 1080 1080" style="position:absolute; inset:0;">
+              <g stroke="#E6E0D4" stroke-width="1.5">
+                <line x1="0" y1="360" x2="1080" y2="360"/>
+                <line x1="0" y1="480" x2="1080" y2="480" stroke="#0D3829" stroke-opacity="0.32" stroke-dasharray="6 6"/>
+                <line x1="0" y1="540" x2="1080" y2="540" stroke="#0D3829" stroke-opacity="0.2" stroke-dasharray="3 6"/>
+                <line x1="0" y1="600" x2="1080" y2="600" stroke="#0D3829" stroke-opacity="0.32" stroke-dasharray="6 6"/>
+                <line x1="0" y1="720" x2="1080" y2="720"/>
+                <line x1="270" y1="0" x2="270" y2="1080"/>
+                <line x1="540" y1="0" x2="540" y2="1080" stroke="#0D3829" stroke-opacity="0.25" stroke-dasharray="6 6"/>
+                <line x1="810" y1="0" x2="810" y2="1080"/>
+              </g>
+              <g font-family="'IBM Plex Mono', monospace" font-size="16" fill="#A22933" font-weight="500">
+                <text x="540" y="454" text-anchor="middle">H: 44px touch floor  •  PX: 16px  •  R: 9999px</text>
+              </g>
+              <g font-family="'IBM Plex Mono', monospace" font-size="15" fill="#0D3829">
+                <text x="540" y="652" text-anchor="middle">4PX BASE GRID · EXPLICIT NON-COLOR CUES</text>
+              </g>
+            </svg>
+            <div id="s6-pill" style="position:absolute; left:50%; top:50%; display:inline-flex; align-items:center; gap:16px; padding:26px 48px; border-radius:9999px; background:#E8F1EC; border:2.5px solid #0D3829; box-shadow:0 22px 52px rgba(13,56,41,0.14);">
+              <span id="s6-dot" style="width:16px; height:16px; border-radius:9999px; background:#0D3829;"></span>
+              <span id="s6-text" style="font-size:40px; font-weight:600; color:#0D3829; letter-spacing:-0.015em; white-space:nowrap;">GI Tag</span>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 7: [12.6s–15.0s] ICONIC CORNER-RADIUS BÉZIER MORPH
+          ================================================================ -->
+          <section class="scene" id="s7">
+            <svg width="1080" height="1080" viewBox="0 0 1080 1080">
+              <line x1="210" y1="260" x2="960" y2="260" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="10 10"/>
+              <line x1="210" y1="260" x2="210" y2="980" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="10 10"/>
+              <rect id="s7-rect" x="210" y="260" width="900" height="900" rx="80" ry="80" fill="#101920"/>
+              <line id="s7-ht" x1="210" y1="260" x2="360" y2="260" stroke="#0D3829" stroke-width="3"/>
+              <line id="s7-hl" x1="210" y1="260" x2="210" y2="410" stroke="#0D3829" stroke-width="3"/>
+              <circle id="s7-ct" cx="360" cy="260" r="10" fill="#FFFFFF" stroke="#101920" stroke-width="3"/>
+              <circle id="s7-cl" cx="210" cy="410" r="10" fill="#FFFFFF" stroke="#101920" stroke-width="3"/>
+              <g transform="translate(210,260) rotate(45)"><rect x="-11" y="-11" width="22" height="22" fill="#FFE333" stroke="#101920" stroke-width="3"/></g>
+              <text id="s7-val" x="140" y="176" font-family="'IBM Plex Mono', monospace" font-size="88" font-weight="500" fill="#101920">12px</text>
+              <text id="s7-desc" x="140" y="218" font-family="'IBM Plex Mono', monospace" font-size="18" letter-spacing="0.14em" fill="#5C6266">INPUT / UNIT PILL</text>
+            </svg>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 8: [15.0s–17.6s] MACRO UI GLIDE: NUTRITION & CARE CARD
+          ================================================================ -->
+          <section class="scene" id="s8">
+            <div id="s8-card" style="position:absolute; left:90px; top:86px; width:900px; background:#FFFFFF; border-radius:28px; padding:48px 54px; box-shadow:0 32px 84px rgba(16,25,32,0.12); border:1.5px solid #E6E0D4;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="mono" style="font-size:15px; letter-spacing:0.16em; color:#9B2D39;">01 / 30 • MAHABALESHWAR STRAWBERRY</span>
+                <span class="mono" style="font-size:13px; background:#F9ECEE; color:#9B2D39; padding:5px 12px; border-radius:9999px;">NOV – MAR</span>
+              </div>
+              <div class="editorial" style="font-size:64px; color:#101920; line-height:1.05; margin-top:8px;">Everything about Strawberry</div>
+
+              <!-- Animated Taste Bars -->
+              <div style="margin-top:26px; display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                  <span style="width:116px; font-size:17px; color:#52585C;">Sweetness</span>
+                  <div style="flex:1; height:11px; background:#F5F2EB; border-radius:9999px; overflow:hidden;"><div id="s8-b1" style="width:78%; height:100%; background:#B53844; border-radius:9999px;"></div></div>
+                  <span class="mono tabular" style="width:46px; font-size:15px; color:#101920; text-align:right;">78%</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:16px;">
+                  <span style="width:116px; font-size:17px; color:#52585C;">Tartness</span>
+                  <div style="flex:1; height:11px; background:#F5F2EB; border-radius:9999px; overflow:hidden;"><div id="s8-b2" style="width:52%; height:100%; background:#B53844; border-radius:9999px;"></div></div>
+                  <span class="mono tabular" style="width:46px; font-size:15px; color:#101920; text-align:right;">52%</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:16px;">
+                  <span style="width:116px; font-size:17px; color:#52585C;">Juiciness</span>
+                  <div style="flex:1; height:11px; background:#F5F2EB; border-radius:9999px; overflow:hidden;"><div id="s8-b3" style="width:88%; height:100%; background:#B53844; border-radius:9999px;"></div></div>
+                  <span class="mono tabular" style="width:46px; font-size:15px; color:#101920; text-align:right;">88%</span>
+                </div>
+              </div>
+
+              <!-- Nutrition per 100 g 2x3 -->
+              <div class="mono" style="font-size:13px; color:#6B7175; letter-spacing:0.14em; margin-top:28px; margin-bottom:10px;">NUTRITION PER 100 G</div>
+              <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
+                <div style="background:#FBF9F5; border:1px solid #EFEBE2; border-radius:14px; padding:16px;"><div style="font-size:13px; color:#6B7175;">Calories</div><div class="tabular" style="font-size:26px; font-weight:600; color:#101920;">32 kcal</div></div>
+                <div style="background:#FBF9F5; border:1px solid #EFEBE2; border-radius:14px; padding:16px;"><div style="font-size:13px; color:#6B7175;">Vitamin C</div><div class="tabular" style="font-size:26px; font-weight:600; color:#101920;">59 mg</div></div>
+                <div style="background:#FBF9F5; border:1px solid #EFEBE2; border-radius:14px; padding:16px;"><div style="font-size:13px; color:#6B7175;">Carbs</div><div class="tabular" style="font-size:26px; font-weight:600; color:#101920;">7.7 g</div></div>
+                <div style="background:#FBF9F5; border:1px solid #EFEBE2; border-radius:14px; padding:16px;"><div style="font-size:13px; color:#6B7175;">Fiber</div><div class="tabular" style="font-size:26px; font-weight:600; color:#101920;">2.0 g</div></div>
+                <div style="background:#FBF9F5; border:1px solid #EFEBE2; border-radius:14px; padding:16px;"><div style="font-size:13px; color:#6B7175;">Natural Sugar</div><div class="tabular" style="font-size:26px; font-weight:600; color:#101920;">4.9 g</div></div>
+                <div style="background:#FBF9F5; border:1px solid #EFEBE2; border-radius:14px; padding:16px;"><div style="font-size:13px; color:#6B7175;">Potassium</div><div class="tabular" style="font-size:26px; font-weight:600; color:#101920;">153 mg</div></div>
+              </div>
+
+              <!-- CTA Row -->
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:32px; padding-top:24px; border-top:1px solid #E6E0D4;">
+                <span style="font-size:16px; color:#52585C;">Storage: Unwashed, paper-lined · 3–4 days</span>
+                <div id="s8-cta" style="background:#0D3829; color:#FBF9F5; padding:18px 34px; border-radius:14px; font-size:20px; font-weight:600; display:flex; align-items:center; gap:10px; box-shadow:0 12px 28px rgba(13,56,41,0.2);">
+                  <span>Add to cart · ₹15</span><span id="s8-arrow">→</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 9: [17.6s–19.6s] MACRO MOBILE HEADER + FLOATING TOAST
+          ================================================================ -->
+          <section class="scene" id="s9">
+            <div style="height:100%; display:flex; align-items:flex-end; justify-content:center; padding-top:70px;">
+              <div style="width:680px; height:990px; border-radius:64px 64px 0 0; background:#141C21; padding:32px 36px 0; box-shadow:0 -10px 60px rgba(0,0,0,0.4); position:relative; border:2px solid rgba(255,255,255,0.12);">
+                <div style="display:flex; justify-content:space-between; align-items:center; color:#FFFFFF; font-size:22px; font-weight:600; margin-bottom:24px;">
+                  <span>9:41</span>
+                  <div style="width:150px; height:32px; border-radius:9999px; background:#090D10;"></div>
+                  <span class="mono" style="font-size:16px;">5G</span>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
+                  <div style="width:48px; height:48px; border-radius:9999px; background:rgba(255,255,255,0.12); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:24px;">←</div>
+                  <span class="mono" style="font-size:15px; color:#D4E4DA; letter-spacing:0.14em;">FRUIT 01 / 30</span>
+                  <span class="mono" style="font-size:15px; color:#FFE333;">INR (₹)</span>
+                </div>
+
+                <!-- Sheet -->
+                <div style="background:#FBF9F5; border-radius:36px 36px 0 0; height:810px; padding:38px; position:relative;">
+                  <div class="mono" style="font-size:14px; color:#9B2D39; letter-spacing:0.14em;">MAHABALESHWAR STRAWBERRY • GI TAG</div>
+                  <div class="editorial" style="font-size:66px; color:#101920; line-height:1; margin-top:6px;">Strawberry</div>
+                  <div style="display:flex; gap:12px; margin-top:26px;">
+                    <div style="padding:14px 24px; border-radius:12px; background:#F9ECEE; border:2px solid #B53844; color:#9B2D39; font-weight:600; font-size:18px;">1 piece · ₹15</div>
+                    <div style="padding:14px 24px; border-radius:12px; background:#FFFFFF; border:1.5px solid #DDD6C9; color:#52585C; font-size:18px;">500 g · ₹165</div>
+                    <div style="padding:14px 24px; border-radius:12px; background:#FFFFFF; border:1.5px solid #DDD6C9; color:#52585C; font-size:18px;">1 kg · ₹310</div>
+                  </div>
+                  <div style="margin-top:34px; background:#F9ECEE; border-radius:16px; padding:20px 24px; border:1px solid #EBCFD4;">
+                    <div class="mono" style="font-size:12px; color:#9B2D39; letter-spacing:0.14em;">DID YOU KNOW?</div>
+                    <p style="font-size:18px; color:#22282B; margin-top:6px; line-height:1.45;">The tiny specks on a strawberry are individual fruits called achenes, each holding a seed.</p>
+                  </div>
+
+                  <!-- Floating Forest Toast (10.09:1 AAA link) -->
+                  <div id="s9-toast" style="position:absolute; left:36px; right:36px; bottom:56px; background:#0D3829; color:#FBF9F5; padding:20px 28px; border-radius:9999px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 18px 42px rgba(13,56,41,0.34);">
+                    <span style="font-size:20px; font-weight:500;">✓ Added to cart — ₹165</span>
+                    <span style="color:#FFE333; font-weight:700; font-size:20px;">View cart →</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 10: [19.6s–22.8s] AMBER ICON CONSTRUCTION GRIDS
+          ================================================================ -->
+          <section class="scene" id="s10">
+            <svg width="1080" height="1080" viewBox="0 0 1080 1080">
+              <g id="s10-grid"></g>
+              <g id="s10-icons">
+                <path id="s10-i0" d="M 270 540 L 810 540 M 570 300 L 810 540 L 570 780" fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1400"/>
+                <path id="s10-i1" d="M 300 410 L 780 410 L 730 810 L 350 810 Z M 410 410 C 410 250, 670 250, 670 410" fill="none" stroke="#FFFFFF" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2200"/>
+                <path id="s10-i2" d="M 540 820 C 540 820 310 610 310 430 A 230 230 0 1 1 770 430 C 770 610 540 820 540 820 Z M 540 350 A 80 80 0 1 0 540 510 A 80 80 0 1 0 540 350 Z" fill="none" stroke="#FFFFFF" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2400"/>
+                <path id="s10-i3" d="M 540 240 L 800 390 L 800 690 L 540 840 L 280 690 L 280 390 Z M 280 390 L 540 540 L 800 390 M 540 540 L 540 840" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3000"/>
+              </g>
+              <text id="s10-meta" x="540" y="994" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="22" font-weight="500" fill="#101920" letter-spacing="0.08em">
+                lucide-react  •  arrow-right  •  24px  •  Stroke size: 2.0
+              </text>
+            </svg>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 11: [22.8s–26.8s] TACTILE PBR STUDIO MATERIAL GALLERY
+          ================================================================ -->
+          <section class="scene" id="s11">
+            <!-- Panel 0: Strawberry Glossy Studio Macro -->
+            <div id="s11-p0" style="position:absolute; inset:0; background:#E63B48; overflow:hidden;">
+              <img class="bg-ken" src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/strawberry.jpg" alt="Strawberry studio macro" />
+              <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(16,25,32,0.16) 0%, transparent 35%, rgba(16,25,32,0.28) 100%);"></div>
+              <div class="mono" style="position:absolute; top:48px; left:48px; background:rgba(255,255,255,0.92); color:#101920; padding:8px 18px; border-radius:9999px; font-size:13px; letter-spacing:0.12em;">STUDIO MATERIAL 01 / 04</div>
+              <div class="mono" style="position:absolute; bottom:48px; left:48px; background:#FFFFFF; color:#101920; padding:12px 24px; border-radius:9999px; font-size:16px; box-shadow:0 14px 36px rgba(0,0,0,0.2);">STRAWBERRY · Glossy Clearcoat 0.45–0.72 · #DC3F49</div>
+            </div>
+            <!-- Panel 1: Orange Porous Citrus -->
+            <div id="s11-p1" style="position:absolute; inset:0; background:#F27A06; overflow:hidden; opacity:0;">
+              <img class="bg-ken" src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/orange.jpg" alt="Nagpur orange studio" />
+              <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(16,25,32,0.14) 0%, transparent 35%, rgba(16,25,32,0.28) 100%);"></div>
+              <div class="mono" style="position:absolute; top:48px; left:48px; background:rgba(255,255,255,0.92); color:#101920; padding:8px 18px; border-radius:9999px; font-size:13px; letter-spacing:0.12em;">STUDIO MATERIAL 02 / 04</div>
+              <div class="mono" style="position:absolute; bottom:48px; left:48px; background:#FFFFFF; color:#101920; padding:12px 24px; border-radius:9999px; font-size:16px; box-shadow:0 14px 36px rgba(0,0,0,0.2);">ORANGE · Porous Matte · Roughness 0.42 · Bump Map</div>
+            </div>
+            <!-- Panel 2: Pineapple Rough Organic -->
+            <div id="s11-p2" style="position:absolute; inset:0; background:#EFECE6; overflow:hidden; opacity:0;">
+              <img class="bg-ken" src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/pineapple.jpg" alt="Kerala pineapple studio" />
+              <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(16,25,32,0.10) 0%, transparent 35%, rgba(16,25,32,0.22) 100%);"></div>
+              <div class="mono" style="position:absolute; top:48px; left:48px; background:rgba(255,255,255,0.92); color:#101920; padding:8px 18px; border-radius:9999px; font-size:13px; letter-spacing:0.12em;">STUDIO MATERIAL 03 / 04</div>
+              <div class="mono" style="position:absolute; bottom:48px; left:48px; background:#FFFFFF; color:#101920; padding:12px 24px; border-radius:9999px; font-size:16px; box-shadow:0 14px 36px rgba(0,0,0,0.2);">PINEAPPLE · Rough Organic · Roughness 0.62–0.78</div>
+            </div>
+            <!-- Panel 3: Banana Sunny Studio -->
+            <div id="s11-p3" style="position:absolute; inset:0; background:#FFE333; overflow:hidden; opacity:0;">
+              <img class="bg-ken" src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/banana.jpg" alt="Robusta banana studio" />
+              <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(16,25,32,0.10) 0%, transparent 35%, rgba(16,25,32,0.22) 100%);"></div>
+              <div class="mono" style="position:absolute; top:48px; left:48px; background:#101920; color:#FFE333; padding:8px 18px; border-radius:9999px; font-size:13px; letter-spacing:0.12em;">STUDIO MATERIAL 04 / 04</div>
+              <div class="mono" style="position:absolute; bottom:48px; left:48px; background:#101920; color:#FFE333; padding:12px 24px; border-radius:9999px; font-size:16px;">BANANA · ACESFilmic · Exposure 1.12 · FOV 34°</div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 12: [26.8s–30.2s] PROGRESSIVE FIDELITY RAMP (5 STAGES)
+          ================================================================ -->
+          <section class="scene" id="s12">
+            <div style="position:absolute; top:86px; left:68px; right:68px; display:flex; justify-content:space-between;">
+              <span class="mono" style="font-size:16px; letter-spacing:0.15em; color:#5C6266;">PROGRESSIVE FIDELITY RAMP</span>
+              <span class="mono" style="font-size:16px; color:#0D3829;">WIRE → PRODUCT CARD</span>
+            </div>
+            <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:space-evenly; padding:0 42px;">
+              <div id="s12-1" style="text-align:center;">
+                <div style="width:68px; height:68px; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#101920" stroke-width="2"><path d="M12 21c-5-3-7-9-5-13 1-2 3-2 5-1 2-1 4-1 5 1 2 4 0 10-5 13z"/></svg>
+                </div>
+                <div class="mono" style="font-size:12px; color:#6B7175; margin-top:14px;">16px Wire</div>
+              </div>
+              <div id="s12-2" style="text-align:center;">
+                <div style="width:88px; height:88px; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0D3829" stroke-width="1.8"><path d="M12 21c-5-3-7-9-5-13 1-2 3-2 5-1 2-1 4-1 5 1 2 4 0 10-5 13z"/><path d="M9 7l3-3 3 3"/></svg>
+                </div>
+                <div class="mono" style="font-size:12px; color:#6B7175; margin-top:14px;">24px Lucide</div>
+              </div>
+              <div id="s12-3" style="text-align:center;">
+                <div style="width:118px; height:118px; border-radius:24px; background:#F9ECEE; border:2px solid #B53844; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+                  <svg width="64" height="64" viewBox="0 0 24 24" fill="#DC3F49"><path d="M12 21c-5-3-7-9-5-13 1-2 3-2 5-1 2-1 4-1 5 1 2 4 0 10-5 13z"/><path d="M8 7c2 1 6 1 8 0" stroke="#1E5B2D" stroke-width="3" fill="none"/></svg>
+                </div>
+                <div class="mono" style="font-size:12px; color:#6B7175; margin-top:14px;">Flat Token</div>
+              </div>
+              <div id="s12-4" style="text-align:center;">
+                <div style="width:146px; height:146px; border-radius:28px; overflow:hidden; box-shadow:0 18px 42px rgba(16,25,32,0.16); border:2px solid #FFFFFF; margin:0 auto;">
+                  <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/strawberry-cut.jpg" alt="Halved strawberry studio" class="photo-cover" />
+                </div>
+                <div class="mono" style="font-size:12px; color:#6B7175; margin-top:12px;">Studio Cut</div>
+              </div>
+              <!-- Full Catalog Fruit Card -->
+              <div id="s12-5" style="width:280px; background:#FFFFFF; border-radius:22px; border:1.5px solid #E6E0D4; overflow:hidden; box-shadow:0 24px 54px rgba(16,25,32,0.12); text-align:left;">
+                <div style="height:210px; background:radial-gradient(circle at 40% 35%,#F2646E,#DC3F49 62%,#9B1B28); padding:12px; position:relative; display:flex; align-items:center; justify-content:center;">
+                  <span class="mono" style="position:absolute; top:12px; left:12px; z-index:2; background:#FFFFFF; color:#101920; font-size:11px; padding:3px 9px; border-radius:9999px; box-shadow:0 4px 12px rgba(0,0,0,0.12);">01</span>
+                  <span class="mono" style="position:absolute; top:12px; right:12px; z-index:2; background:#FFFFFF; color:#101920; font-size:11px; padding:3px 9px; border-radius:9999px; box-shadow:0 4px 12px rgba(0,0,0,0.12);">3D</span>
+                  <span class="mono" style="position:absolute; bottom:12px; left:12px; z-index:2; background:#FFFFFF; color:#101920; font-size:10px; padding:3px 8px; border-radius:9999px; box-shadow:0 4px 12px rgba(0,0,0,0.12);">GI</span>
+                  <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/strawberry.jpg" alt="Strawberry" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;" />
+                </div>
+                <div style="padding:16px;">
+                  <div style="display:flex; justify-content:space-between; font-size:11px;"><span class="mono" style="color:#9B2D39;">BERRIES</span><span style="color:#101920; font-weight:600;"><span style="color:#E5A323;">★</span> 4.9</span></div>
+                  <div class="editorial" style="font-size:30px; color:#101920; line-height:1.05; margin-top:4px;">Strawberry</div>
+                  <div style="font-size:11px; color:#6B7175; margin-top:2px;">Mahabaleshwar</div>
+                  <div style="display:flex; background:#F5F2EB; border-radius:9999px; padding:3px; margin-top:12px; font-size:11px; text-align:center;">
+                    <span style="flex:1; color:#5C6266;">1pc</span>
+                    <span style="flex:1; color:#5C6266;">500g</span>
+                    <span style="flex:1; background:#FFFFFF; color:#101920; font-weight:600; border-radius:9999px;">1kg</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+                    <span class="tabular" style="font-size:20px; font-weight:700; color:#101920;">₹310<span style="font-size:11px; font-weight:400; color:#6B7175;"> /1kg</span></span>
+                    <span style="background:#0D3829; color:#FBF9F5; font-size:12px; font-weight:600; padding:7px 14px; border-radius:9999px;">+ Add</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 13: [30.2s–32.8s] 23-COMPONENT WORKSPACE SHOWCASE
+          ================================================================ -->
+          <section class="scene" id="s13">
+            <div style="position:absolute; inset:72px 60px; background:#FFFFFF; border-radius:28px; border:1.5px solid #E6E0D4; box-shadow:0 30px 70px rgba(16,25,32,0.09); padding:40px; display:flex; flex-direction:column;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:26px;">
+                <div style="display:flex; align-items:center; gap:14px;">
+                  <div style="width:40px; height:40px; border-radius:9999px; background:#0D3829; color:#FBF9F5; font-family:var(--fc-font-brand); font-style:italic; display:flex; align-items:center; justify-content:center; font-size:22px;">F</div>
+                  <span class="editorial" style="font-size:40px; color:#101920;">Component Library</span>
+                </div>
+                <span class="mono" style="font-size:13px; background:#E8F1EC; color:#0D3829; padding:7px 16px; border-radius:9999px;">23 SPECIFIED COMPONENTS · REACT + TAILWIND</span>
+              </div>
+              <div id="s13-grid" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; flex:1;"></div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 14: [32.8s–36.2s] 8-FRUIT + FOREST COLOR RAMP → 60-30-10
+          ================================================================ -->
+          <section class="scene" id="s14">
+            <div id="s14-matrix" style="position:absolute; inset:0; display:grid; grid-template-columns:repeat(9, 1fr); grid-template-rows:repeat(9, 1fr);"></div>
+            <div id="s14-bar" style="position:absolute; inset:0; display:flex; flex-direction:column; opacity:0;">
+              <div style="flex:6; background:#FBF9F5; color:#101920; display:flex; align-items:center; justify-content:space-between; padding:0 72px; border-bottom:2px solid #E6E0D4;">
+                <span class="editorial" style="font-size:74px;">Neutral Canvas</span>
+                <span class="mono" style="font-size:44px; font-weight:500;">60% · #FBF9F5</span>
+              </div>
+              <div style="flex:3; background:#0D3829; color:#FBF9F5; display:flex; align-items:center; justify-content:space-between; padding:0 72px;">
+                <span class="editorial" style="font-size:66px;">Forest &amp; Ink</span>
+                <span class="mono" style="font-size:40px; color:#FFE333;">30% · #0D3829</span>
+              </div>
+              <div style="flex:1; background:linear-gradient(90deg,#DC3F49,#FFE333,#F27A06,#0E6B1E,#FFBD2E,#D83B7B,#4A2C5E); color:#FFFFFF; display:flex; align-items:center; justify-content:center;">
+                <span class="mono" style="font-size:24px; background:rgba(16,25,32,0.82); padding:8px 24px; border-radius:9999px; letter-spacing:0.14em;">10% · DYNAMIC FRUIT ACCENTS</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 15: [36.2s–38.6s] GROUPED CART DRAWER + FILTER RAIL
+          ================================================================ -->
+          <section class="scene" id="s15">
+            <!-- Sage Backdrop -->
+            <div style="position:absolute; inset:0; background:rgba(143,152,147,0.72); backdrop-filter:blur(2px);"></div>
+            <!-- Top filter rail peek -->
+            <div style="position:absolute; top:56px; left:48px; display:flex; gap:10px; z-index:2;">
+              <span style="background:#0D3829; color:#FFFFFF; padding:10px 20px; border-radius:9999px; font-size:15px; font-weight:600;">ALL</span>
+              <span style="background:#FFFFFF; color:#101920; padding:10px 20px; border-radius:9999px; font-size:15px;">BERRIES</span>
+              <span style="background:#FFFFFF; color:#101920; padding:10px 20px; border-radius:9999px; font-size:15px;">CITRUS</span>
+              <span style="background:#E8F1EC; color:#0D3829; padding:10px 18px; border-radius:9999px; font-size:15px; font-weight:600;">GI Tagged</span>
+            </div>
+            <!-- Right Cart Drawer -->
+            <div id="s15-drawer" style="position:absolute; top:0; right:0; width:620px; height:1080px; background:#FBF9F5; padding:48px; box-shadow:-24px 0 70px rgba(16,25,32,0.2); display:flex; flex-direction:column;">
+              <div class="mono" style="font-size:14px; letter-spacing:0.16em; color:#0D3829;">FRUIT COUNTER / YOUR PICKS</div>
+              <div class="editorial" style="font-size:58px; color:#101920; line-height:1; margin-top:8px;">Your cart</div>
+              <div style="font-size:17px; color:#5C6266; margin-top:8px;">Different sizes are grouped by fruit.</div>
+
+              <!-- Free Delivery Progress -->
+              <div style="margin-top:26px; background:#EFF6F1; border:1px solid #D4E4DA; border-radius:16px; padding:18px 22px;">
+                <div style="display:flex; justify-content:space-between; font-size:16px; color:#1E5B2D; font-weight:600;">
+                  <span>Morning Harvest Free Delivery</span><span class="mono">₹499</span>
+                </div>
+                <div style="height:10px; background:#D4E4DA; border-radius:9999px; margin-top:10px; overflow:hidden;">
+                  <div id="s15-prog" style="height:100%; width:95%; background:#1E5B2D; border-radius:9999px;"></div>
+                </div>
+              </div>
+
+              <!-- Grouped Strawberry Card -->
+              <div style="margin-top:26px; background:#FFFFFF; border:1.5px solid #E6E0D4; border-radius:22px; padding:26px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                  <div>
+                    <div class="editorial" style="font-size:38px; color:#101920; line-height:1;">Strawberry</div>
+                    <div class="mono" style="font-size:12px; color:#9B2D39; margin-top:4px;">MAHABALESHWAR • 2 SIZES GROUPED</div>
+                  </div>
+                  <span style="background:#F9ECEE; color:#9B2D39; padding:5px 12px; border-radius:9999px; font-family:var(--fc-font-mono); font-size:12px;">GI TAG</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; padding:16px 0; border-top:1px solid #EFEBE2; font-size:20px;">
+                  <span style="color:#52585C;">500 g pack × 1</span><strong class="tabular" style="color:#101920;">₹165</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; padding:16px 0; border-top:1px solid #EFEBE2; font-size:20px;">
+                  <span style="color:#52585C;">1 kg crate × 1</span><strong class="tabular" style="color:#101920;">₹310</strong>
+                </div>
+              </div>
+
+              <div style="margin-top:auto; padding-top:24px; border-top:1px solid #E6E0D4;">
+                <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:18px;">
+                  <span style="font-size:20px; color:#52585C;">Subtotal</span>
+                  <span class="tabular" style="font-size:40px; font-weight:700; color:#101920;">₹475</span>
+                </div>
+                <div style="background:#0D3829; color:#FBF9F5; text-align:center; padding:20px; border-radius:14px; font-size:20px; font-weight:600; box-shadow:0 12px 26px rgba(13,56,41,0.2);">Proceed to checkout →</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 16: [38.6s–43.2s] ELEVATION & WCAG CONTRAST AUDIT
+          ================================================================ -->
+          <section class="scene" id="s16">
+            <!-- Backdrop A: Real Strawberry Macro + Frosted Glass Elevation Cards -->
+            <div id="s16-a" style="position:absolute; inset:0; overflow:hidden; padding:72px; display:flex; flex-direction:column; justify-content:space-between;">
+              <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/strawberry-cut.jpg" alt="" class="photo-cover" style="position:absolute; inset:0; z-index:0; filter:saturate(1.08) brightness(0.86);" />
+              <div style="position:absolute; inset:0; z-index:1; background:linear-gradient(180deg, rgba(16,25,32,0.44) 0%, rgba(16,25,32,0.22) 50%, rgba(16,25,32,0.52) 100%);"></div>
+              <div class="mono" style="position:relative; z-index:2; font-size:17px; letter-spacing:0.16em; color:#FFFFFF;">ELEVATION &amp; GLASS MATERIALS · STRAWBERRY MACRO</div>
+              <div style="position:relative; z-index:2; display:grid; grid-template-columns:repeat(5, 1fr); gap:14px;">
+                <div style="background:rgba(255,255,255,0.14); backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,0.3); border-radius:20px; padding:24px 16px; color:#FFFFFF; height:170px; display:flex; flex-direction:column; justify-content:space-between;"><div class="mono" style="font-size:12px;">01</div><div><div style="font-size:17px; font-weight:600;">Ultra Thin</div><div class="mono" style="font-size:11px; opacity:0.8; margin-top:4px;">Blur 6px</div></div></div>
+                <div style="background:rgba(255,255,255,0.26); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.35); border-radius:20px; padding:24px 16px; color:#FFFFFF; height:170px; display:flex; flex-direction:column; justify-content:space-between;"><div class="mono" style="font-size:12px;">02</div><div><div style="font-size:17px; font-weight:600;">Thin Light</div><div class="mono" style="font-size:11px; opacity:0.8; margin-top:4px;">Blur 12px</div></div></div>
+                <div style="background:rgba(255,255,255,0.72); backdrop-filter:blur(18px); border-radius:20px; padding:24px 16px; color:#101920; height:170px; transform:translateY(-10px); box-shadow:0 18px 40px rgba(16,25,32,0.2); display:flex; flex-direction:column; justify-content:space-between;"><div class="mono" style="font-size:12px; color:#9B2D39;">03</div><div><div style="font-size:17px; font-weight:600;">Regular</div><div class="mono" style="font-size:11px; color:#52585C; margin-top:4px;">Hover -4px</div></div></div>
+                <div style="background:rgba(255,255,255,0.94); border-radius:20px; padding:24px 16px; color:#101920; height:170px; box-shadow:0 24px 60px rgba(16,25,32,0.28); display:flex; flex-direction:column; justify-content:space-between;"><div class="mono" style="font-size:12px; color:#0D3829;">04</div><div><div style="font-size:17px; font-weight:600;">Thick Light</div><div class="mono" style="font-size:11px; color:#52585C; margin-top:4px;">Hero Spot</div></div></div>
+                <div style="background:rgba(13,56,41,0.92); backdrop-filter:blur(16px); border:1px solid rgba(255,227,51,0.25); border-radius:20px; padding:24px 16px; color:#FBF9F5; height:170px; box-shadow:0 20px 44px rgba(13,56,41,0.45); display:flex; flex-direction:column; justify-content:space-between;"><div class="mono" style="font-size:12px; color:#FFE333;">05</div><div><div style="font-size:17px; font-weight:600;">Extra Thick</div><div class="mono" style="font-size:11px; color:#D4E4DA; margin-top:4px;">CTA Anchor</div></div></div>
+              </div>
+              <div style="position:relative; z-index:2; background:rgba(16,25,32,0.58); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,0.16); border-radius:24px; padding:32px; display:flex; justify-content:space-between; align-items:center; color:#FFFFFF;">
+                <span style="font-size:24px; font-weight:600;">White on Strawberry #DC3F49 → Capsule</span>
+                <span class="mono" style="font-size:24px; color:#FFE333;">4.33:1 → 17.77:1</span>
+              </div>
+            </div>
+
+            <!-- Backdrop B: Real Orange Macro + WCAG Morph -->
+            <div id="s16-b" style="position:absolute; inset:0; overflow:hidden; padding:72px; display:flex; flex-direction:column; justify-content:space-between; opacity:0;">
+              <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/orange-cut.jpg" alt="" class="photo-cover" style="position:absolute; inset:0; z-index:0; filter:saturate(1.06) brightness(0.84);" />
+              <div style="position:absolute; inset:0; z-index:1; background:linear-gradient(180deg, rgba(16,25,32,0.48) 0%, rgba(16,25,32,0.28) 50%, rgba(16,25,32,0.56) 100%);"></div>
+              <div class="mono" style="position:relative; z-index:2; font-size:17px; letter-spacing:0.16em; color:#FFFFFF;">WCAG 2.1 MATHEMATICAL AUDIT · VERIFIED</div>
+              <div style="position:relative; z-index:2; background:rgba(16,25,32,0.62); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,0.18); border-radius:28px; padding:42px; display:flex; align-items:center; justify-content:space-between; gap:20px;">
+                <div id="s16-pill" style="padding:18px 34px; border-radius:9999px; font-size:28px; font-weight:700;">FRUIT 04 / 30 • ORANGE</div>
+                <div id="s16-ratio" class="mono tabular" style="font-size:36px; font-weight:500;">2.78:1 CAUTION</div>
+              </div>
+              <div style="position:relative; z-index:2; display:grid; grid-template-columns:repeat(2, 1fr); gap:16px;">
+                <div style="background:rgba(251,249,245,0.96); color:#101920; border-radius:18px; padding:20px 26px; display:flex; justify-content:space-between;"><span>Ink on Cream</span><strong class="mono" style="color:#1E5B2D;">16.90:1 AAA</strong></div>
+                <div style="background:rgba(13,56,41,0.94); color:#FBF9F5; border-radius:18px; padding:20px 26px; display:flex; justify-content:space-between;"><span>Forest on Cream</span><strong class="mono" style="color:#FFE333;">12.37:1 AAA</strong></div>
+                <div style="background:rgba(252,235,236,0.95); color:#A22933; border-radius:18px; padding:20px 26px; display:flex; justify-content:space-between;"><span>Error Banner</span><strong class="mono">6.28:1 AA</strong></div>
+                <div style="background:rgba(243,238,246,0.95); color:#49255F; border-radius:18px; padding:20px 26px; display:flex; justify-content:space-between;"><span>Black Grapes Label</span><strong class="mono">10.72:1 AAA</strong></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 17: [43.2s–45.6s] CHECKOUT FLOW + LIVE CARD + TRACKER
+          ================================================================ -->
+          <section class="scene" id="s17">
+            <div style="height:100%; display:flex; align-items:center; justify-content:center;">
+              <div id="s17-sheet" style="width:720px; background:#FFFFFF; border-radius:34px; padding:42px; box-shadow:0 36px 90px rgba(16,25,32,0.14); border:1.5px solid #E6E0D4;">
+                <div class="mono" style="font-size:14px; color:#0D3829; letter-spacing:0.16em;">CHECKOUT FLOW · INR (₹)</div>
+                <!-- 4 Payment Tabs -->
+                <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:18px;">
+                  <div style="background:#0D3829; color:#FFFFFF; padding:12px; border-radius:12px; text-align:center; font-size:15px; font-weight:600;">UPI</div>
+                  <div style="background:#F5F2EB; color:#52585C; padding:12px; border-radius:12px; text-align:center; font-size:15px;">Card</div>
+                  <div style="background:#F5F2EB; color:#52585C; padding:12px; border-radius:12px; text-align:center; font-size:15px;">Net Banking</div>
+                  <div style="background:#F5F2EB; color:#52585C; padding:12px; border-radius:12px; text-align:center; font-size:15px;">COD</div>
+                </div>
+
+                <!-- Virtual #0D3829 Live Card + UPI QR -->
+                <div style="display:grid; grid-template-columns:1.4fr 0.9fr; gap:18px; margin-top:22px;">
+                  <div style="background:linear-gradient(135deg,#0D3829,#175C43); color:#FBF9F5; border-radius:20px; padding:26px; display:flex; flex-direction:column; justify-content:space-between; height:210px; box-shadow:0 16px 36px rgba(13,56,41,0.22);">
+                    <div style="display:flex; justify-content:space-between;"><span class="mono" style="font-size:12px; color:#FFE333;">FRUIT COUNTER PAY</span><span class="brand-serif" style="font-style:italic; font-size:24px;">F</span></div>
+                    <div class="mono tabular" style="font-size:24px; letter-spacing:0.12em;">•••• •••• •••• 4242</div>
+                    <div style="display:flex; justify-content:space-between; font-size:13px; color:#D4E4DA;"><span>ARJUN RAO</span><span class="mono">08 / 29</span></div>
+                  </div>
+                  <div style="background:#FBF9F5; border:1px solid #E6E0D4; border-radius:20px; padding:18px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                    <div style="width:118px; height:118px; background:repeating-conic-gradient(#101920 0% 25%, #FFFFFF 0% 50%) 50% / 20px 20px; border:5px solid #0D3829; border-radius:10px;"></div>
+                    <div class="mono" style="font-size:11px; color:#5C6266; margin-top:10px;">GPay · PhonePe · BHIM</div>
+                  </div>
+                </div>
+
+                <!-- Order Tracking Timeline -->
+                <div style="margin-top:26px; padding-top:22px; border-top:1px solid #E6E0D4;">
+                  <div class="mono" style="font-size:12px; color:#6B7175; letter-spacing:0.12em; margin-bottom:14px;">LIVE ORDER TIMELINE</div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; color:#0D3829;">
+                    <span>● confirmed</span><span>● picking</span><span>● packed</span><span style="color:#E5A323;">◐ out_for_delivery</span><span style="color:#8A9094;">○ delivered</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 18: [45.6s–50.6s] FULL ECOSYSTEM BENTO COLLAGE WALL
+          ================================================================ -->
+          <section class="scene" id="s18">
+            <div id="s18-wall" style="position:absolute; inset:-40px; padding:52px; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(3,1fr); gap:18px; will-change:transform;">
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#FFE333;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/banana.jpg" alt="" class="photo-cover" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(16,25,32,0.05), rgba(16,25,32,0.62)); padding:22px; display:flex; flex-direction:column; justify-content:space-between;">
+                  <span class="mono" style="font-size:11px; background:#FFFFFF; color:#101920; padding:4px 10px; border-radius:9999px; align-self:flex-start;">HOME HERO</span>
+                  <div class="editorial" style="font-size:38px; color:#FFFFFF; line-height:1;">Find your fresh pick.</div>
+                </div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#DC3F49;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/strawberry.jpg" alt="" class="photo-cover" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, transparent, rgba(16,25,32,0.58)); padding:22px; display:flex; flex-direction:column; justify-content:space-between;">
+                  <span class="mono" style="font-size:11px; color:#FFFFFF;">01 / 30</span>
+                  <div class="editorial" style="font-size:38px; color:#FFFFFF;">Strawberry</div>
+                </div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; border:1.5px solid #E6E0D4; background:#FBF9F5; display:flex; align-items:center; justify-content:center; padding:12px;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/fruit%20counter%20images/01-home-screen.png" alt="" style="width:100%; height:100%; object-fit:contain; border-radius:12px; display:block;" />
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#E8F1EC; border:1.5px solid #D4E4DA;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/alphonso-mango.jpg" alt="" class="photo-cover" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, transparent 40%, rgba(16,25,32,0.65)); padding:22px; display:flex; flex-direction:column; justify-content:flex-end;">
+                  <div style="font-size:24px; font-weight:700; color:#FFE333;">Alphonso GI</div>
+                  <div class="mono" style="font-size:12px; color:#FFFFFF;">Ratnagiri · ₹650/doz</div>
+                </div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; grid-column:span 2; box-shadow:0 18px 40px rgba(16,25,32,0.12);">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter-video/render/preview_shot_b_hero.png" alt="" class="photo-cover" />
+                <div style="position:absolute; left:22px; bottom:18px; background:rgba(13,56,41,0.9); color:#FFE333; padding:8px 16px; border-radius:9999px; font-family:var(--fc-font-mono); font-size:12px;">BLENDER 3D · SHOWREEL ENGINE</div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#FFFFFF; border:1.5px solid #E6E0D4; padding:24px; display:flex; flex-direction:column; justify-content:space-between;">
+                <span class="mono" style="font-size:12px; color:#6B7175;">NUTRITION</span>
+                <div class="tabular" style="font-size:40px; font-weight:700; color:#101920;">32 kcal</div>
+                <div style="height:10px; background:#F5F2EB; border-radius:9999px;"><div style="width:78%; height:100%; background:#0D3829; border-radius:9999px;"></div></div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#F27A06;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/orange.jpg" alt="" class="photo-cover" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, transparent 35%, rgba(16,25,32,0.62)); padding:22px; display:flex; flex-direction:column; justify-content:space-between;">
+                  <span class="mono" style="font-size:11px; color:#FFFFFF;">NAGPUR</span>
+                  <div class="tabular" style="font-size:36px; font-weight:700; color:#FFFFFF;">₹135/kg</div>
+                </div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; border:1.5px solid #E6E0D4; background:#FBF9F5; display:flex; align-items:center; justify-content:center; padding:8px;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/fruit%20counter%20images/13-cart-drawer-populated.png" alt="" style="width:100%; height:100%; object-fit:cover; object-position:right top; border-radius:18px; display:block;" />
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#4A2C5E;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/black-grapes.jpg" alt="" class="photo-cover" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(34,16,46,0.78)); padding:22px; display:flex; flex-direction:column; justify-content:space-between;">
+                  <span class="mono" style="font-size:11px; color:#FFE333;">10.72:1 AAA</span>
+                  <div class="editorial" style="font-size:34px; color:#FFFFFF;">Black Grapes</div>
+                </div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#D83B7B;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/dragon-fruit.jpg" alt="" class="photo-cover" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, transparent 35%, rgba(16,25,32,0.68)); padding:22px; display:flex; flex-direction:column; justify-content:space-between;">
+                  <span class="mono" style="font-size:11px; background:rgba(16,25,32,0.72); color:#FFFFFF; padding:4px 10px; border-radius:9999px; align-self:flex-start;">EXOTIC</span>
+                  <div class="editorial" style="font-size:34px; color:#FFFFFF;">Dragon Fruit</div>
+                </div>
+              </div>
+              <div style="position:relative; border-radius:26px; overflow:hidden; background:#0D3829;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter-video/render/preview_hero_frame.png" alt="" class="photo-cover" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, transparent 40%, rgba(13,56,41,0.82)); padding:22px; display:flex; flex-direction:column; justify-content:flex-end;">
+                  <div style="font-size:24px; font-weight:700; color:#FFE333;">Free ≥ ₹499</div>
+                  <div class="mono" style="font-size:11px; color:#FBF9F5;">Morning Harvest</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 19: [50.6s–53.0s] TUMBLING 3D ISOMETRIC TOKEN TILES
+          ================================================================ -->
+          <section class="scene" id="s19">
+            <div id="s19-tiles" style="position:absolute; inset:0; transform-style:preserve-3d;">
+              <div class="t3d" style="position:absolute; left:118px; top:150px; width:280px; height:280px; border-radius:44px; background:#FFE333; color:#101920; display:flex; align-items:center; justify-content:center; font-size:120px; box-shadow:0 32px 64px rgba(0,0,0,0.2);">→</div>
+              <div class="t3d" style="position:absolute; right:126px; top:136px; width:280px; height:280px; border-radius:44px; background:linear-gradient(180deg,#DC3F49,#F9ECEE); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-family:var(--fc-font-mono); font-size:28px; box-shadow:0 32px 64px rgba(0,0,0,0.22);">100–900</div>
+              <div class="t3d" style="position:absolute; left:380px; top:380px; width:320px; height:320px; border-radius:48px; background:#0D3829; color:#FFE333; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 40px 80px rgba(0,0,0,0.28);">
+                <div style="width:170px; height:170px; border-radius:36px; background:#FFFFFF; display:flex; align-items:center; justify-content:center; padding:12px; margin-bottom:14px; box-shadow:0 10px 24px rgba(0,0,0,0.2);">
+                  <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/logo.webp" alt="" style="width:100%; height:100%; object-fit:contain;" />
+                </div>
+                <span class="mono" style="font-size:22px; letter-spacing:0.16em;">₹ INR · 30</span>
+              </div>
+              <div class="t3d" style="position:absolute; left:144px; bottom:136px; width:270px; height:240px; border-radius:40px; background:#F27A06; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-family:var(--fc-font-mono); font-size:26px; box-shadow:0 30px 60px rgba(0,0,0,0.22);">78% SWEET</div>
+              <div class="t3d" style="position:absolute; right:144px; bottom:146px; width:270px; height:240px; border-radius:40px; background:#4A2C5E; color:#F3EEF6; display:flex; align-items:center; justify-content:center; font-family:var(--fc-font-mono); font-size:24px; box-shadow:0 30px 60px rgba(0,0,0,0.24);">10.72:1 AAA</div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               BEAT 20: [53.0s–56.3s] QUIET MINIMAL BRAND END CARD
+          ================================================================ -->
+          <section class="scene" id="s20">
+            <div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <div id="s20-mark" style="display:flex; align-items:center; justify-content:center;">
+                <img src="file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/public/images/logo.webp" alt="Fruit Counter" class="logo-blend" style="width:420px; height:420px; object-fit:contain;" />
+              </div>
+              <div id="s20-title" class="brand-serif" style="font-size:52px; color:#0D3829; letter-spacing:-0.02em; margin-top:-12px;">Design System Showcase</div>
+              <div id="s20-sub" class="mono" style="font-size:17px; letter-spacing:0.18em; color:#5C6266; margin-top:14px;">
+                v1.0.0 · 30 INDIAN FRUITS · INR · BLENDER 3D · WCAG 2.1
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Minimalist Floating Transport Bar -->
+    <div class="chrome-bar">
+      <div class="scrub-wrap" id="scrubWrap" aria-label="Seek timeline">
+        <div class="scrub-tooltip" id="scrubTooltip">0.0s</div>
+        <div class="scrub-track" id="scrubTrack">
+          <div class="scrub-fill" id="scrubFill"></div>
+          <div class="scrub-thumb" id="scrubThumb"></div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="controls-left">
+          <button class="ctrl-btn" id="btnPlay" title="Play / Pause (Space)">▶ Play</button>
+          <button class="ctrl-btn" id="btnRestart" title="Replay from 0.0s">↺</button>
+          <span class="time-readout" id="timeReadout">00:00.0 / 00:56.3</span>
+        </div>
+
+        <div class="controls-right">
+          <div class="aspect-group" title="Stage aspect preview">
+            <button class="aspect-btn active" data-aspect="1:1">1:1</button>
+            <button class="aspect-btn" data-aspect="16:9">16:9</button>
+            <button class="aspect-btn" data-aspect="9:16">9:16</button>
+          </div>
+          <button class="ctrl-btn" id="btnSpeed" title="Playback speed">1×</button>
+          <button class="ctrl-btn" id="btnHud" title="Toggle Tokens Inspector HUD (T)">◈ Tokens</button>
+          <button class="ctrl-btn" id="btnSound" title="Toggle Web Audio (M)">🔇 Audio</button>
+        </div>
+      </div>
+
+      <div class="beat-strip" id="beatStrip"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const DURATION = 56.3;
+
+      // Exact 20 seamless editorial beats matching the 56.3s choreography
+      const BEATS = [
+        { id: "s1",  start: 0.0,  end: 2.2,  chip: "Type & Bézier",  dot: "#F27A06", tokens: "--fc-fruit-orange (#F27A06)",     ease: "cubic(0.22,1,0.36,1)", ref: "typography-spacing.md" },
+        { id: "s2",  start: 2.2,  end: 4.2,  chip: "Type Trio",      dot: "#101920", tokens: "Cormorant / Jakarta / IBM Mono",   ease: "cubic(0.22,1,0.36,1)", ref: "design-tokens.json" },
+        { id: "s3",  start: 4.2,  end: 5.8,  chip: "Wordmark",       dot: "#0D3829", tokens: "--fc-forest (#0D3829)",            ease: "cubic(0.22,1,0.36,1)", ref: "tokens.css" },
+        { id: "s4",  start: 5.8,  end: 7.8,  chip: "Hatched Data",   dot: "#0D3829", tokens: "Taste Meters 78% / 52% / 88%",     ease: "ease-out 650ms",       ref: "motion-and-3d-guidelines.md" },
+        { id: "s5",  start: 7.8,  end: 10.6, chip: "Screens Deck",   dot: "#FFE333", tokens: "elevation: hero 0 24px 60px",      ease: "spring(320, 32)",      ref: "01–10 screens" },
+        { id: "s6",  start: 10.6, end: 12.6, chip: "Grid & Pill",    dot: "#1E5B2D", tokens: "44px touch floor · R:9999px",      ease: "spring(320, 28)",      ref: "components-inventory.md" },
+        { id: "s7",  start: 12.6, end: 15.0, chip: "Corner Radius",  dot: "#101920", tokens: "12→14→16→20→22→28→9999px",         ease: "cubic(0.22,1,0.36,1)", ref: "design-tokens.json" },
+        { id: "s8",  start: 15.0, end: 17.6, chip: "Macro UI",       dot: "#B53844", tokens: "Nutrition 2x3 · Add ₹15 →",        ease: "cubic(0.22,1,0.36,1)", ref: "09-fruit-profile-nutrition" },
+        { id: "s9",  start: 17.6, end: 19.6, chip: "Toast & Bar",    dot: "#FFE333", tokens: "#FFE333 on #0D3829 (10.09:1)",     ease: "spring(320, 32)",      ref: "Toast.tsx" },
+        { id: "s10", start: 19.6, end: 22.8, chip: "Icon Grid",      dot: "#E5A323", tokens: "lucide-react · stroke: 2.0",       ease: "stroke-dashoffset",    ref: "components-inventory.md" },
+        { id: "s11", start: 22.8, end: 26.8, chip: "3D Materials",   dot: "#DC3F49", tokens: "ACESFilmic · Clearcoat 0.45–0.72", ease: "cubic(0.22,1,0.36,1)", ref: "motion-and-3d-guidelines.md" },
+        { id: "s12", start: 26.8, end: 30.2, chip: "Fidelity Ramp",  dot: "#DC3F49", tokens: "Wire → Studio → Catalog Card",     ease: "cubic(0.22,1,0.36,1)", ref: "CatalogGrid.tsx" },
+        { id: "s13", start: 30.2, end: 32.8, chip: "23 Components",  dot: "#0D3829", tokens: "23 specified React components",    ease: "spring(320, 28)",      ref: "components-inventory.md" },
+        { id: "s14", start: 32.8, end: 36.2, chip: "Color Ramp",     dot: "#D83B7B", tokens: "8 Fruit Themes · 60–30–10",        ease: "cubic(0.22,1,0.36,1)", ref: "design-tokens.json" },
+        { id: "s15", start: 36.2, end: 38.6, chip: "Grouped Cart",   dot: "#8F9893", tokens: "backdrop sage · Free ≥ ₹499",      ease: "spring(320, 32)",      ref: "CartDrawer.tsx" },
+        { id: "s16", start: 38.6, end: 43.2, chip: "WCAG Audit",     dot: "#F27A06", tokens: "2.78:1 → 17.77:1 AAA capsule",     ease: "cubic(0.22,1,0.36,1)", ref: "color-theory-and-accessibility.md" },
+        { id: "s17", start: 43.2, end: 45.6, chip: "Checkout Flow",  dot: "#0D3829", tokens: "UPI · Live Card · Tracker",        ease: "spring(320, 28)",      ref: "CheckoutFlow.tsx" },
+        { id: "s18", start: 45.6, end: 50.6, chip: "Bento Wall",     dot: "#0D3829", tokens: "Full Ecosystem Collage",           ease: "cubic(0.22,1,0.36,1)", ref: "All views" },
+        { id: "s19", start: 50.6, end: 53.0, chip: "3D Tiles",       dot: "#4A2C5E", tokens: "preserve-3d · Tokens Tiles",       ease: "cubic(0.22,1,0.36,1)", ref: "design-tokens.json" },
+        { id: "s20", start: 53.0, end: 56.3, chip: "End Card",       dot: "#0D3829", tokens: "Fruit Counter v1.0.0",             ease: "cubic(0.22,1,0.36,1)", ref: "Brand Mark" }
+      ];
+
+      // =====================================================================
+      // SMOOTH MATHEMATICAL EASING & DAMPED SPRING HELPERS (ZERO Math.random)
+      // =====================================================================
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const easeOutCubic = (p) => 1 - Math.pow(1 - clamp01(p), 3);
+      const easeInOutCubic = (p) => {
+        const x = clamp01(p);
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      };
+      // Deterministic damped harmonic spring (normalized 0 -> 1)
+      function dampedSpring(t, stiffness = 320, damping = 32) {
+        if (t <= 0) return 0;
+        const w0 = Math.sqrt(stiffness);
+        const zeta = damping / (2 * w0);
+        if (zeta < 1) {
+          const wd = w0 * Math.sqrt(1 - zeta * zeta);
+          return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + (zeta * w0 / wd) * Math.sin(wd * t));
+        }
+        return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+      }
+
+      // =====================================================================
+      // BUILD STATIC REPETITIVE DOM ONCE
+      // =====================================================================
+      function initDOM() {
+        // S4 Diagonal-hatched vertical bars
+        const s4Chart = document.getElementById("s4-chart");
+        const barHeights = [0.78, 0.52, 0.88, 0.91, 0.66, 0.74, 0.84];
+        barHeights.forEach((h) => {
+          const col = document.createElement("div");
+          col.style.cssText = `height:${h * 100}%; background:url(#hatch-mint), linear-gradient(180deg, rgba(232,241,236,0.22), rgba(232,241,236,0.04)); border-top:3px solid #FFE333; border-radius:8px 8px 0 0; transform-origin:bottom center;`;
+          // Pure CSS repeating diagonal hatch (works universally)
+          col.style.backgroundImage = "repeating-linear-gradient(45deg, rgba(232,241,236,0.82) 0px, rgba(232,241,236,0.82) 5px, transparent 5px, transparent 13px)";
+          s4Chart.appendChild(col);
+        });
+
+        // S5 5-Screen Fanned Desktop Deck
+        const deck = document.getElementById("s5-deck");
+        const screens = [
+          { title: "All 30 Fruits", sub: "Catalog · 4-col", img: "file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/fruit%20counter%20images/10-all-fruits-catalog.png", tag: "CATALOG", dot: "#0D3829" },
+          { title: "Pineapple", sub: "02 / 30 · Kerala", img: "file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/fruit%20counter%20images/04-fruit-detail-pineapple.png", tag: "GI TAG", dot: "#2F553C" },
+          { title: "Home Market", sub: "Hero · Banana", img: "file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/fruit%20counter%20images/01-home-screen.png", tag: "HOME", dot: "#E5A323" },
+          { title: "Strawberry", sub: "01 / 30 · Mahabaleshwar", img: "file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/fruit%20counter%20images/03-fruit-detail-strawberry.png", tag: "BERRY", dot: "#DC3F49" },
+          { title: "Orange", sub: "04 / 30 · Nagpur", img: "file:///C:/Users/visha/.gemini/antigravity/scratch/fruit-counter/fruit%20counter%20images/06-fruit-detail-orange.png", tag: "CITRUS", dot: "#F27A06" }
+        ];
+        screens.forEach((sc) => {
+          const card = document.createElement("div");
+          card.className = "deck-card";
+          card.style.cssText = `
+            position:absolute; width:560px; height:406px; background:#FFFFFF;
+            border-radius:24px; border:1.5px solid #E6E0D4; padding:14px;
+            box-shadow:0 28px 66px rgba(16,25,32,0.16);
+            display:flex; flex-direction:column; gap:10px; will-change:transform;
+          `;
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0 6px;">
+              <div style="display:flex; align-items:center; gap:7px;">
+                <span style="width:12px; height:12px; border-radius:9999px; background:${sc.dot};"></span>
+                <span style="font-size:13px; font-weight:600; color:#101920;">${sc.title}</span>
+              </div>
+              <span style="font-family:var(--fc-font-mono); font-size:10px; color:#5C6266;">${sc.tag}</span>
+            </div>
+            <div style="flex:1; border-radius:16px; overflow:hidden; border:1px solid #EFEBE2; background:#FBF9F5;">
+              <img src="${sc.img}" alt="${sc.title}" style="width:100%; height:100%; object-fit:contain; background:#FBF9F5; display:block;" />
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0 6px 2px;">
+              <span style="font-family:var(--fc-font-mono); font-size:11px; color:#5C6266;">${sc.sub}</span>
+              <span style="font-family:var(--fc-font-mono); font-size:10px; color:#0D3829;">1440×900</span>
+            </div>
+          `;
+          deck.appendChild(card);
+        });
+
+        // S10 24x24 Amber Construction Grid
+        const g10 = document.getElementById("s10-grid");
+        let gh = "";
+        for (let i = 0; i <= 24; i++) {
+          const p = i * (1080 / 24);
+          gh += `<line x1="${p}" y1="0" x2="${p}" y2="1080" stroke="#101920" stroke-opacity="0.14" stroke-width="1"/>`;
+          gh += `<line x1="0" y1="${p}" x2="1080" y2="${p}" stroke="#101920" stroke-opacity="0.14" stroke-width="1"/>`;
+        }
+        g10.innerHTML = gh;
+
+        // S11 Seeds & Orange Pores (deterministic Fibonacci phyllotaxis)
+        // s11 uses real studio photography
+
+        // S13 16 of the 23 Specified Components Grid
+        const comps = [
+          "Header", "Primary CTA", "Outline Button", "Unit Pill",
+          "Qty Stepper", "Media Toggle", "Fruit3DViewer", "FruitShelf",
+          "CatalogGrid", "Did You Know", "Taste Meter", "Nutrition Tile",
+          "CartDrawer", "CheckoutFlow", "Live Card", "OrdersDrawer"
+        ];
+        document.getElementById("s13-grid").innerHTML = comps.map((c, idx) => `
+          <div class="comp-chip" style="background:#FBF9F5; border:1px solid #E6E0D4; border-radius:16px; padding:18px; display:flex; flex-direction:column; justify-content:space-between;">
+            <span class="mono" style="font-size:11px; color:#6B7175;">${String(idx + 1).padStart(2, "0")}</span>
+            <span style="font-size:20px; font-weight:600; color:#101920;">${c}</span>
+            <span class="mono" style="font-size:10px; color:#0D3829;">React + TW</span>
+          </div>
+        `).join("");
+
+        // S14 9x9 Fruit Color Ramp Matrix
+        const colors = [
+          [13, 56, 41],    // Forest
+          [220, 63, 73],   // Strawberry
+          [47, 85, 60],    // Pineapple
+          [255, 227, 51],  // Banana
+          [242, 122, 6],   // Orange
+          [14, 107, 30],   // Lime
+          [255, 189, 46],  // Alphonso Mango
+          [216, 59, 123],  // Dragon Fruit
+          [74, 44, 94]     // Black Grapes
+        ];
+        let mh = "";
+        for (let r = 0; r < 9; r++) {
+          const stop = (9 - r) * 100;
+          for (let c = 0; c < 9; c++) {
+            const [br, bg, bb] = colors[c];
+            let rr, gg, bb2;
+            if (r < 4) {
+              const dk = 0.36 + (r / 4) * 0.64;
+              rr = Math.round(br * dk); gg = Math.round(bg * dk); bb2 = Math.round(bb * dk);
+            } else {
+              const lt = (r - 4) / 4.8;
+              rr = Math.round(lerp(br, 251, lt)); gg = Math.round(lerp(bg, 249, lt)); bb2 = Math.round(lerp(bb, 245, lt));
+            }
+            const lum = (0.299 * rr + 0.587 * gg + 0.114 * bb2) / 255;
+            mh += `<div style="background:rgb(${rr},${gg},${bb2}); color:${lum > 0.58 ? "#101920" : "#FFFFFF"}; font-family:var(--fc-font-mono); font-size:12px; padding:8px; display:flex; align-items:flex-end;">${stop}</div>`;
+          }
+        }
+        document.getElementById("s14-matrix").innerHTML = mh;
+
+        // Scrub bar colored ticks & chapter pills
+        const track = document.getElementById("scrubTrack");
+        const strip = document.getElementById("beatStrip");
+        BEATS.forEach((b, i) => {
+          const tick = document.createElement("div");
+          tick.className = "scrub-tick";
+          tick.style.left = `${(b.start / DURATION) * 100}%`;
+          tick.style.background = b.dot;
+          track.appendChild(tick);
+
+          const btn = document.createElement("button");
+          btn.className = "beat-dot";
+          btn.textContent = b.chip;
+          btn.dataset.idx = i;
+          btn.addEventListener("click", () => seekTo(b.start + 0.05));
+          strip.appendChild(btn);
+        });
+      }
+
+      // =====================================================================
+      // WEB AUDIO API SOUND DESIGN (Subtle Marimba Ticks + Ending Chord)
+      // =====================================================================
+      let audioCtx = null;
+      let soundOn = false;
+      const PENTA = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+
+      function playCue(idx, isEnd = false) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const freqs = isEnd ? [261.63, 329.63, 392.00, 523.25] : [PENTA[idx % PENTA.length]];
+          freqs.forEach((f, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(isEnd ? 0.035 : 0.05, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + (isEnd ? 1.4 : 0.16));
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(now + i * 0.03);
+            osc.stop(now + (isEnd ? 1.5 : 0.2));
+          });
+        } catch (err) { /* ignore restricted audio context */ }
+      }
+
+      // =====================================================================
+      // ASPECT RATIO STAGE SWITCHER (1:1 | 16:9 | 9:16)
+      // =====================================================================
+      let currentAspect = "1:1";
+      const stageViewport = document.getElementById("stageViewport");
+      const stageFrame = document.getElementById("stageFrame");
+      const stage = document.getElementById("stage");
+
+      function layoutStage() {
+        const vw = Math.max(200, stageViewport.clientWidth - 12);
+        const vh = Math.max(200, stageViewport.clientHeight - 12);
+        let ratio = 1;
+        if (currentAspect === "16:9") ratio = 16 / 9;
+        else if (currentAspect === "9:16") ratio = 9 / 16;
+
+        let fw = vh * ratio;
+        let fh = vh;
+        if (fw > vw) {
+          fw = vw;
+          fh = vw / ratio;
+        }
+        stageFrame.style.width = `${Math.round(fw)}px`;
+        stageFrame.style.height = `${Math.round(fh)}px`;
+
+        // Scale inner 1080x1080 cleanly (contain)
+        const s = Math.min(fw / 1080, fh / 1080);
+        stage.style.transform = `scale(${s})`;
+      }
+      window.addEventListener("resize", layoutStage);
+
+      document.querySelectorAll(".aspect-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll(".aspect-btn").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          currentAspect = b.dataset.aspect;
+          layoutStage();
+        });
+      });
+
+      // =====================================================================
+      // CONTINUOUS OVERLAPPING DETERMINISTIC RENDERER
+      // =====================================================================
+      let currentTime = 0;
+      let isPlaying = false;
+      let speed = 1;
+      let lastTs = null;
+      let lastBeatIdx = -1;
+
+      const startOverlay = document.getElementById("startOverlay");
+      const btnPlay = document.getElementById("btnPlay");
+      const btnRestart = document.getElementById("btnRestart");
+      const btnSpeed = document.getElementById("btnSpeed");
+      const btnHud = document.getElementById("btnHud");
+      const btnSound = document.getElementById("btnSound");
+      const tokenHud = document.getElementById("tokenHud");
+      const scrubFill = document.getElementById("scrubFill");
+      const scrubThumb = document.getElementById("scrubThumb");
+      const timeReadout = document.getElementById("timeReadout");
+
+      const fmt = (sec) => {
+        const s = Math.max(0, sec);
+        return `00:${s.toFixed(1).padStart(4, "0")}`;
+      };
+
+      function renderAt(t) {
+        currentTime = Math.max(0, Math.min(DURATION, t));
+        scrubFill.style.width = `${(currentTime / DURATION) * 100}%`;
+        scrubThumb.style.left = `${(currentTime / DURATION) * 100}%`;
+        timeReadout.textContent = `${fmt(currentTime)} / 00:56.3`;
+
+        const FADE = 0.28; // Smooth overlapping cross-dissolve window
+        let activeIdx = BEATS.findIndex((b) => currentTime >= b.start && currentTime < b.end);
+        if (activeIdx === -1) activeIdx = BEATS.length - 1;
+
+        if (activeIdx !== lastBeatIdx) {
+          const b = BEATS[activeIdx];
+          document.getElementById("hudTitle").textContent = b.chip;
+          document.getElementById("hudTokens").textContent = b.tokens;
+          document.getElementById("hudEase").textContent = b.ease;
+          document.getElementById("hudRef").textContent = b.ref;
+          document.querySelectorAll(".beat-dot").forEach((el, i) => {
+            el.classList.toggle("current", i === activeIdx);
+          });
+          if (isPlaying) playCue(activeIdx, activeIdx === BEATS.length - 1);
+          lastBeatIdx = activeIdx;
+        }
+
+        // Cross-dissolve visibility for all scenes
+        BEATS.forEach((b) => {
+          const el = document.getElementById(b.id);
+          const inWin = currentTime >= b.start - FADE && currentTime <= b.end + FADE;
+          if (!inWin) {
+            el.style.opacity = "0";
+            el.classList.remove("rendered");
+            return;
+          }
+          el.classList.add("rendered");
+          let op = 1;
+          if (currentTime < b.start + FADE) op = clamp01((currentTime - (b.start - FADE)) / (FADE * 2));
+          else if (currentTime > b.end - FADE && b.id !== "s20") op = clamp01(((b.end + FADE) - currentTime) / (FADE * 2));
+          el.style.opacity = op.toFixed(3);
+
+          const p = clamp01((currentTime - b.start) / (b.end - b.start));
+          const lt = Math.max(0, currentTime - b.start);
+
+          // Per-beat continuous transforms
+          switch (b.id) {
+            case "s1": {
+              document.getElementById("s1-glyph-g").style.transform = `scale(${lerp(0.94, 1.045, easeOutCubic(p))})`;
+              document.getElementById("s1-nodes").style.opacity = clamp01((p - 0.1) * 3.5);
+              break;
+            }
+            case "s2": {
+              const items = [
+                { eye: "TYPEFACE 01 / 04 · DISPLAY", main: "Cormorant Garamond", fam: "var(--fc-font-editorial)", sample: "Find your fresh pick.", metaL: "Weight 400–500" },
+                { eye: "TYPEFACE 02 / 04 · BRAND",   main: "Playfair Display",   fam: "var(--fc-font-brand)",     sample: "F  ·  Fruit Counter",  metaL: "Italic 400 Monogram" },
+                { eye: "TYPEFACE 03 / 04 · UI & BODY", main: "Plus Jakarta Sans", fam: "var(--fc-font-sans)",     sample: "₹15  ·  ₹165  ·  ₹310", metaL: "tabular-nums · 400–700" },
+                { eye: "TYPEFACE 04 / 04 · METADATA", main: "IBM Plex Mono",     fam: "var(--fc-font-mono)",      sample: "01 / 30 • GI TAGGED • INR", metaL: "Tracking +0.14em" }
+              ];
+              const it = items[Math.min(3, Math.floor(p * 4))];
+              const m = document.getElementById("s2-main");
+              m.textContent = it.main;
+              m.style.fontFamily = it.fam;
+              m.style.fontSize = it.eye.includes("04") ? "84px" : "100px";
+              document.getElementById("s2-eye").textContent = it.eye;
+              document.getElementById("s2-sample").textContent = it.sample;
+              document.getElementById("s2-meta-l").textContent = it.metaL;
+              break;
+            }
+            case "s3": {
+              const sw = easeInOutCubic(clamp01((p - 0.42) * 3));
+              document.getElementById("s3-phrase").style.opacity = 1 - sw;
+              document.getElementById("s3-phrase").style.transform = `translateY(${lerp(28, 0, easeOutCubic(p * 2))}px)`;
+              document.getElementById("s3-lock").style.opacity = sw;
+              document.getElementById("s3-lock").style.transform = `scale(${lerp(0.92, 1, sw)})`;
+              break;
+            }
+            case "s4": {
+              const stats = [{ t: "Sweetness", n: "78%" }, { t: "Tartness", n: "52%" }, { t: "Juiciness", n: "88%" }, { t: "Water Content", n: "91%" }];
+              const st = stats[Math.min(3, Math.floor(p * 4))];
+              document.getElementById("s4-title").textContent = st.t;
+              document.getElementById("s4-num").textContent = st.n;
+              const cols = document.getElementById("s4-chart").children;
+              for (let i = 0; i < cols.length; i++) {
+                cols[i].style.transform = `scaleY(${(0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 2 + i * 0.6))).toFixed(3)})`;
+              }
+              break;
+            }
+            case "s5": {
+              const sp = dampedSpring(lt, 320, 32);
+              document.querySelectorAll(".deck-card").forEach((c, i) => {
+                const off = i - 2;
+                c.style.zIndex = 10 - Math.abs(off);
+                c.style.transform = `translateX(${off * lerp(30, 145, sp)}px) translateZ(${-Math.abs(off) * 90}px) rotateY(${off * -12 * sp}deg) scale(${1 - Math.abs(off) * 0.06})`;
+              });
+              break;
+            }
+            case "s6": {
+              const labels = ["GI Tag", "Organic", "Peak Now", "Viewing now"];
+              document.getElementById("s6-text").textContent = labels[Math.min(3, Math.floor(p * 4))];
+              const sp = dampedSpring(lt, 320, 28);
+              document.getElementById("s6-pill").style.transform = `translate(-50%, -50%) scale(${lerp(0.76, 1, sp)})`;
+              break;
+            }
+            case "s7": {
+              const steps = [
+                { v: "12px", d: "INPUT / UNIT PILL", rx: 75 },
+                { v: "14px", d: "PRIMARY CTA",       rx: 100 },
+                { v: "16px", d: "SHELF / TRIVIA",    rx: 125 },
+                { v: "20px", d: "NUTRITION CARD",    rx: 155 },
+                { v: "22px", d: "CATALOG CARD",      rx: 185 },
+                { v: "28px", d: "HERO / MODAL",      rx: 235 },
+                { v: "9999px", d: "FULL PILL",       rx: 320 }
+              ];
+              const idx = Math.min(6, Math.floor(p * 7));
+              const rx = lerp(75, 320, easeInOutCubic(p));
+              const rect = document.getElementById("s7-rect");
+              rect.setAttribute("rx", rx); rect.setAttribute("ry", rx);
+              document.getElementById("s7-ht").setAttribute("x2", 210 + rx);
+              document.getElementById("s7-ct").setAttribute("cx", 210 + rx);
+              document.getElementById("s7-hl").setAttribute("y2", 260 + rx);
+              document.getElementById("s7-cl").setAttribute("cy", 260 + rx);
+              document.getElementById("s7-val").textContent = steps[idx].v;
+              document.getElementById("s7-desc").textContent = steps[idx].d;
+              break;
+            }
+            case "s8": {
+              document.getElementById("s8-card").style.transform = `translateY(${lerp(42, -32, easeOutCubic(p))}px) scale(${lerp(0.97, 1.03, p)})`;
+              const bp = easeOutCubic(clamp01(p * 1.6));
+              document.getElementById("s8-b1").style.width = `${(78 * bp).toFixed(1)}%`;
+              document.getElementById("s8-b2").style.width = `${(52 * bp).toFixed(1)}%`;
+              document.getElementById("s8-b3").style.width = `${(88 * bp).toFixed(1)}%`;
+              document.getElementById("s8-arrow").style.transform = `translateX(${p > 0.7 ? 5 : 0}px)`;
+              break;
+            }
+            case "s9": {
+              const sp = dampedSpring(Math.max(0, lt - 0.15), 320, 32);
+              document.getElementById("s9-toast").style.transform = `translateY(${lerp(130, 0, sp)}px)`;
+              break;
+            }
+            case "s10": {
+              const idx = Math.min(3, Math.floor(p * 4));
+              const local = (p * 4) % 1;
+              const metas = [
+                "lucide-react  •  arrow-right  •  24px  •  Stroke size: 2.0",
+                "lucide-react  •  shopping-bag  •  32px  •  Stroke size: 2.0",
+                "lucide-react  •  map-pin  •  32px  •  Stroke size: 2.0",
+                "lucide-react  •  box (3D)  •  32px  •  Stroke size: 2.0"
+              ];
+              const lens = [1400, 2200, 2400, 3000];
+              for (let i = 0; i < 4; i++) {
+                const el = document.getElementById(`s10-i${i}`);
+                el.style.opacity = i === idx ? 1 : 0;
+                if (i === idx) el.setAttribute("stroke-dashoffset", lerp(lens[i], 0, easeOutCubic(local * 1.4)));
+              }
+              document.getElementById("s10-meta").textContent = metas[idx];
+              break;
+            }
+            case "s11": {
+              const idx = Math.min(3, Math.floor(p * 4));
+              const local = (p * 4) % 1;
+              for (let i = 0; i < 4; i++) {
+                const panel = document.getElementById(`s11-p${i}`);
+                panel.style.opacity = i === idx ? 1 : 0;
+                panel.querySelector("img.bg-ken").style.transform = `scale(${lerp(1.02, 1.12, local)})`;
+              }
+              break;
+            }
+            case "s12": {
+              for (let i = 1; i <= 5; i++) {
+                const el = document.getElementById(`s12-${i}`);
+                const lp = clamp01((p - (i - 1) * 0.16) * 4);
+                el.style.opacity = lp;
+                el.style.transform = `translateY(${lerp(34, 0, easeOutCubic(lp))}px)`;
+              }
+              break;
+            }
+            case "s13": {
+              document.querySelectorAll("#s13-grid .comp-chip").forEach((c, i) => {
+                const lp = clamp01((p - i * 0.03) * 3.5);
+                c.style.opacity = lp;
+                c.style.transform = `translateY(${lerp(18, 0, easeOutCubic(lp))}px)`;
+              });
+              break;
+            }
+            case "s14": {
+              const sw = easeInOutCubic(clamp01((p - 0.56) * 2.4));
+              document.getElementById("s14-matrix").style.opacity = 1 - sw;
+              document.getElementById("s14-bar").style.opacity = sw;
+              break;
+            }
+            case "s15": {
+              const sp = dampedSpring(lt, 320, 32);
+              document.getElementById("s15-drawer").style.transform = `translateX(${lerp(620, 0, sp)}px)`;
+              document.getElementById("s15-prog").style.width = `${lerp(30, 95, easeOutCubic(p * 1.4))}%`;
+              break;
+            }
+            case "s16": {
+              const sw = easeInOutCubic(clamp01((p - 0.45) * 3.5));
+              document.getElementById("s16-a").style.opacity = 1 - sw;
+              document.getElementById("s16-b").style.opacity = sw;
+              const fixed = p > 0.72;
+              const pill = document.getElementById("s16-pill");
+              const rat = document.getElementById("s16-ratio");
+              if (!fixed) {
+                pill.style.background = "#F27A06"; pill.style.color = "#FFFFFF";
+                rat.textContent = "2.78:1 CAUTION"; rat.style.color = "#FFE3A8";
+              } else {
+                pill.style.background = "#FFFFFF"; pill.style.color = "#101920";
+                rat.textContent = "17.77:1 AAA"; rat.style.color = "#FFE333";
+              }
+              break;
+            }
+            case "s17": {
+              const sp = dampedSpring(lt, 320, 28);
+              document.getElementById("s17-sheet").style.transform = `translateY(${lerp(110, 0, sp)}px) scale(${lerp(0.95, 1, sp)})`;
+              break;
+            }
+            case "s18": {
+              document.getElementById("s18-wall").style.transform = `scale(${lerp(1.75, 0.94, easeOutCubic(p))})`;
+              break;
+            }
+            case "s19": {
+              const dirs = [-1, 1, -0.6, 0.85, -1.1];
+              document.querySelectorAll("#s19-tiles .t3d").forEach((tile, i) => {
+                tile.style.transform = `translateY(${lerp(56 * dirs[i], -48 * dirs[i], p)}px) rotateX(${lerp(-18 * dirs[i], 14 * dirs[i], p)}deg) rotateY(${lerp(24 * dirs[i], -22 * dirs[i], p)}deg) rotateZ(${i * 4 - 8}deg)`;
+              });
+              break;
+            }
+            case "s20": {
+              const e = easeOutCubic(clamp01(p * 1.8));
+              document.getElementById("s20-mark").style.transform = `scale(${lerp(0.8, 1, e)})`;
+              document.getElementById("s20-title").style.opacity = clamp01((p - 0.12) * 3);
+              document.getElementById("s20-sub").style.opacity = clamp01((p - 0.28) * 3);
+              break;
+            }
+          }
+        });
+      }
+
+      // Playback Loop
+      function tick(ts) {
+        if (!isPlaying) { lastTs = null; return; }
+        if (lastTs !== null) {
+          let next = currentTime + ((ts - lastTs) / 1000) * speed;
+          if (next >= DURATION) next = next % DURATION;
+          renderAt(next);
+        }
+        lastTs = ts;
+        requestAnimationFrame(tick);
+      }
+
+      function togglePlay(force) {
+        isPlaying = typeof force === "boolean" ? force : !isPlaying;
+        btnPlay.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+        if (isPlaying) {
+          startOverlay.classList.add("hidden");
+          lastTs = null;
+          requestAnimationFrame(tick);
+        }
+      }
+      function seekTo(sec) { renderAt(sec); }
+
+      startOverlay.addEventListener("click", () => togglePlay(true));
+      btnPlay.addEventListener("click", () => togglePlay());
+      btnRestart.addEventListener("click", () => { seekTo(0); togglePlay(true); });
+
+      const speeds = [0.5, 1, 1.5];
+      let sIdx = 1;
+      btnSpeed.addEventListener("click", () => {
+        sIdx = (sIdx + 1) % speeds.length;
+        speed = speeds[sIdx];
+        btnSpeed.textContent = `${speed}×`;
+      });
+
+      btnHud.addEventListener("click", () => {
+        const v = tokenHud.classList.toggle("visible");
+        btnHud.classList.toggle("on", v);
+      });
+
+      btnSound.addEventListener("click", () => {
+        soundOn = !soundOn;
+        btnSound.textContent = soundOn ? "🔊 Audio" : "🔇 Audio";
+        btnSound.classList.toggle("on", soundOn);
+        if (soundOn) playCue(Math.max(0, lastBeatIdx));
+      });
+
+      // Scrubber + hover tooltip
+      const scrubWrap = document.getElementById("scrubWrap");
+      const scrubTooltip = document.getElementById("scrubTooltip");
+      let dragging = false;
+      const posToSec = (clientX) => {
+        const r = scrubWrap.getBoundingClientRect();
+        return clamp01((clientX - r.left) / r.width) * DURATION;
+      };
+      scrubWrap.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        scrubWrap.setPointerCapture(e.pointerId);
+        startOverlay.classList.add("hidden");
+        seekTo(posToSec(e.clientX));
+      });
+      scrubWrap.addEventListener("pointermove", (e) => {
+        const sec = posToSec(e.clientX);
+        const r = scrubWrap.getBoundingClientRect();
+        const b = BEATS.find((x) => sec >= x.start && sec < x.end) || BEATS[BEATS.length - 1];
+        scrubTooltip.style.left = `${clamp01((e.clientX - r.left) / r.width) * 100}%`;
+        scrubTooltip.textContent = `${b.chip} · ${fmt(sec)}`;
+        if (dragging) seekTo(sec);
+      });
+      scrubWrap.addEventListener("pointerup", () => { dragging = false; });
+
+      // Keyboard Shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+        else if (e.code === "ArrowRight") { startOverlay.classList.add("hidden"); seekTo(currentTime + (e.shiftKey ? 1 / 60 : 1)); }
+        else if (e.code === "ArrowLeft") { startOverlay.classList.add("hidden"); seekTo(currentTime - (e.shiftKey ? 1 / 60 : 1)); }
+        else if (e.key.toLowerCase() === "m") { btnSound.click(); }
+        else if (e.key.toLowerCase() === "t") { btnHud.click(); }
+      });
+
+      initDOM();
+      layoutStage();
+      renderAt(0);
+      window.__DURATION = DURATION;
+      window.__BEATS = BEATS;
+      window.__renderAt = (t) => renderAt(t);
+      window.__ready = (async () => {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        const imgs = Array.from(document.querySelectorAll("img"));
+        await Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => {
+          im.onload = res;
+          im.onerror = res;
+        })));
+        return { fonts: document.fonts ? document.fonts.size : 0, images: imgs.length, duration: DURATION };
+      })();
+    })();
+  </script>
+</body>
+</html>
