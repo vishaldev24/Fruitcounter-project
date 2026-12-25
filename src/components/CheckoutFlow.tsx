@@ -171,9 +171,22 @@ export function CheckoutFlow({
     selectedSlot.id === 'morning' || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : selectedSlot.fee;
   const total = Math.max(0, subtotal - discount + deliveryFee);
 
+  // Automatically drop applied coupon if subtotal falls below its minimum order
+  useEffect(() => {
+    if (appliedCoupon && subtotal < appliedCoupon.minOrder) {
+      setCouponError(
+        `${appliedCoupon.code} removed — requires minimum ${formatINR(appliedCoupon.minOrder)}.`
+      );
+      setAppliedCoupon(null);
+    }
+  }, [appliedCoupon, subtotal]);
+
   const handleApplyCoupon = (rawCode: string) => {
     const code = rawCode.trim().toUpperCase();
-    if (!code) return;
+    if (!code) {
+      setCouponError('Enter a promo code first (e.g. FIRST50).');
+      return;
+    }
     const found = COUPONS.find((c) => c.code === code);
     if (!found) {
       setCouponError('Invalid promo code. Try FIRST50 or FRESH10.');
@@ -201,7 +214,7 @@ export function CheckoutFlow({
       setAddressError('Please complete your street address and city.');
       return;
     }
-    if (!/^\d{6}$/.test(address.pincode.trim())) {
+    if (!/^[1-9]\d{5}$/.test(address.pincode.trim())) {
       setAddressError('Enter a valid 6-digit Indian pincode.');
       return;
     }
@@ -210,36 +223,53 @@ export function CheckoutFlow({
   };
 
   const handlePayNow = () => {
+    if (step === 'processing') return;
+    if (enrichedItems.length === 0) {
+      setPaymentError('Your cart is empty. Add items before checking out.');
+      return;
+    }
     setPaymentError('');
     let paymentDetail = '';
 
     if (paymentMethod === 'upi') {
-      if (upiMode === 'id' && (!upiId.includes('@') || upiId.length < 5)) {
+      if (upiMode === 'id' && !/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim())) {
         setPaymentError('Enter a valid UPI ID (e.g. name@okicici).');
         return;
       }
       const appObj = UPI_APPS.find((a) => a.id === upiApp);
-      paymentDetail = upiMode === 'qr' ? `UPI QR (${appObj?.label ?? 'UPI'})` : `UPI · ${upiId}`;
+      paymentDetail = upiMode === 'qr' ? `UPI QR (${appObj?.label ?? 'UPI'})` : `UPI · ${upiId.trim()}`;
     } else if (paymentMethod === 'card') {
       const digits = cardNumber.replace(/\D/g, '');
       if (digits.length < 16) {
-        setPaymentError('Enter a 16-digit card number (demo).');
+        setPaymentError('Enter a valid 16-digit card number (demo).');
         return;
       }
-      if (!cardName.trim()) {
+      if (!cardName.trim() || cardName.trim().length < 2) {
         setPaymentError('Enter the cardholder name.');
         return;
       }
-      if (!/^\d{2}\/\d{2}$/.test(cardExpiry)) {
+      const expMatch = /^(\d{2})\/(\d{2})$/.exec(cardExpiry.trim());
+      if (!expMatch) {
         setPaymentError('Enter expiry as MM/YY.');
         return;
       }
-      if (cardCvv.length < 3) {
-        setPaymentError('Enter a 3-digit CVV.');
+      const mm = Number(expMatch[1]);
+      const yy = 2000 + Number(expMatch[2]);
+      const now = new Date();
+      if (mm < 1 || mm > 12 || yy < now.getFullYear() || (yy === now.getFullYear() && mm < now.getMonth() + 1)) {
+        setPaymentError('Card expiry date must be valid and in the future.');
+        return;
+      }
+      if (!/^\d{3,4}$/.test(cardCvv.trim())) {
+        setPaymentError('Enter a valid 3- or 4-digit CVV.');
         return;
       }
       paymentDetail = `Card ending •••• ${digits.slice(-4)}`;
     } else if (paymentMethod === 'netbanking') {
+      if (!selectedBank) {
+        setPaymentError('Please choose your bank.');
+        return;
+      }
       paymentDetail = `Net Banking · ${selectedBank}`;
     } else {
       paymentDetail = 'Cash / UPI on Delivery';

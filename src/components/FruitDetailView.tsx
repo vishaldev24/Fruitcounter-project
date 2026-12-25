@@ -19,16 +19,20 @@ import {
   ThermometerSnowflake,
   CalendarDays,
 } from 'lucide-react';
-import type { Fruit, UnitKey } from '../types';
+import type { CartItem, Fruit, UnitKey } from '../types';
 import { UNIT_LABELS } from '../types';
 import { formatINR } from '../data/fruits';
 import { Fruit3DViewer } from './Fruit3DViewer';
 import { FruitThumbnail } from './FruitThumbnail';
+import { MAX_QTY_PER_UNIT } from './AddOrStepper';
 
 interface FruitDetailViewProps {
   fruit: Fruit;
+  cart: CartItem[];
   totalFruits: number;
   onAddToCart: (fruit: Fruit, unit: UnitKey, quantity: number) => void;
+  onRemoveItem: (fruitId: string, unit: UnitKey) => void;
+  onOpenCart: () => void;
   onPrev: () => void;
   onNext: () => void;
   onBackHome: () => void;
@@ -37,8 +41,11 @@ interface FruitDetailViewProps {
 
 export function FruitDetailView({
   fruit,
+  cart,
   totalFruits,
   onAddToCart,
+  onRemoveItem,
+  onOpenCart,
   onPrev,
   onNext,
   onBackHome,
@@ -60,6 +67,12 @@ export function FruitDetailView({
 
   const unitPrice = fruit.prices[selectedUnit];
   const lineTotal = unitPrice * quantity;
+  const inCartThisUnit =
+    cart.find((i) => i.fruitId === fruit.id && i.unit === selectedUnit)?.quantity ?? 0;
+  const inCartTotal = cart
+    .filter((i) => i.fruitId === fruit.id)
+    .reduce((acc, i) => acc + i.quantity, 0);
+  const atUnitMax = inCartThisUnit >= MAX_QTY_PER_UNIT;
 
   const handleAdd = () => {
     onAddToCart(fruit, selectedUnit, quantity);
@@ -245,17 +258,24 @@ export function FruitDetailView({
           <button
             type="button"
             onClick={handleAdd}
-            className="group mt-6 flex h-[56px] w-full max-w-[460px] items-center justify-between rounded-[14px] bg-[#0D3829] px-6 text-[15.5px] font-semibold text-[#FBF9F5] shadow-[0_10px_24px_rgba(13,56,41,0.16)] transition hover:bg-[#08291E] active:scale-[0.99] cursor-pointer"
+            disabled={atUnitMax}
+            className={`group mt-6 flex h-[56px] w-full max-w-[460px] items-center justify-between rounded-[14px] px-6 text-[15.5px] font-semibold text-[#FBF9F5] shadow-[0_10px_24px_rgba(13,56,41,0.16)] transition ${
+              atUnitMax
+                ? 'bg-[#6B7175] cursor-not-allowed'
+                : 'bg-[#0D3829] hover:bg-[#08291E] active:scale-[0.99] cursor-pointer'
+            }`}
           >
             <span className="flex items-center gap-2">
-              {justAdded ? (
+              {atUnitMax ? (
+                <>Max {MAX_QTY_PER_UNIT} in cart ({UNIT_LABELS[selectedUnit].short})</>
+              ) : justAdded ? (
                 <>
                   <Check className="h-4.5 w-4.5" />
-                  Added to cart — {formatINR(lineTotal)}
+                  Added · {inCartThisUnit} in cart
                 </>
               ) : (
                 <>
-                  Add to cart
+                  {inCartThisUnit > 0 ? `Add ${quantity} more` : 'Add to cart'}
                   <span className="font-normal opacity-80">· {formatINR(lineTotal)}</span>
                 </>
               )}
@@ -266,6 +286,33 @@ export function FruitDetailView({
               <ArrowRight className="h-4.5 w-4.5 transition-transform duration-300 group-hover:translate-x-1" />
             )}
           </button>
+
+          {inCartTotal > 0 && (
+            <div className="mt-2.5 flex max-w-[460px] items-center justify-between rounded-[10px] border border-[#D4E4DA] bg-[#EFF6F1] px-3.5 py-2 text-[12.5px] font-medium text-[#0D3829]">
+              <span>
+                <strong>{inCartTotal}</strong> pack{inCartTotal > 1 ? 's' : ''} of {fruit.name} in your cart
+                {inCartThisUnit > 0 && ` (${inCartThisUnit} × ${UNIT_LABELS[selectedUnit].short})`}
+              </span>
+              <div className="flex shrink-0 items-center gap-3">
+                {inCartThisUnit > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveItem(fruit.id, selectedUnit)}
+                    className="font-semibold text-[#A22933] hover:underline cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenCart}
+                  className="font-semibold underline hover:text-[#08291E] cursor-pointer"
+                >
+                  View cart
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Exact DID YOU KNOW? tinted card */}
           <div

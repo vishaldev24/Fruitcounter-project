@@ -1,22 +1,37 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, X } from 'lucide-react';
-import type { Fruit, UnitKey } from '../types';
+import type { CartItem, Fruit, UnitKey } from '../types';
 import { formatINR } from '../data/fruits';
 import { Fruit3DViewer } from './Fruit3DViewer';
+import { AddOrStepper } from './AddOrStepper';
 
 interface Fruit3DModalProps {
   fruit: Fruit | null;
+  cart: CartItem[];
   onClose: () => void;
   onViewDetails: (fruit: Fruit) => void;
   onAddToCart: (fruit: Fruit, unit: UnitKey) => void;
+  onUpdateQty: (fruitId: string, unit: UnitKey, delta: number) => void;
+  onRemoveItem: (fruitId: string, unit: UnitKey) => void;
+  onLimitReached: (fruitName?: string) => void;
+  onOpenCart: () => void;
 }
 
 export function Fruit3DModal({
   fruit,
+  cart,
   onClose,
   onViewDetails,
   onAddToCart,
+  onUpdateQty,
+  onRemoveItem,
+  onLimitReached,
+  onOpenCart,
 }: Fruit3DModalProps) {
+  const kgQty = fruit
+    ? cart.find((i) => i.fruitId === fruit.id && i.unit === 'kg1')?.quantity ?? 0
+    : 0;
+
   return (
     <AnimatePresence>
       {fruit && (
@@ -95,16 +110,42 @@ export function Fruit3DModal({
               </div>
 
               <div className="mt-6 flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAddToCart(fruit, 'kg1');
-                    onClose();
-                  }}
-                  className="flex h-12 items-center justify-center gap-2 rounded-[12px] bg-[#0D3829] px-5 text-[14px] font-semibold text-white transition hover:bg-[#08291E] cursor-pointer"
-                >
-                  Add 1 kg to cart · {formatINR(fruit.prices.kg1)}
-                </button>
+                {kgQty > 0 ? (
+                  <div className="flex items-center justify-between gap-2.5 rounded-[12px] border border-[#D4E4DA] bg-[#EFF6F1] px-3 py-2">
+                    <div className="text-[12.5px] font-semibold text-[#0D3829]">
+                      {kgQty} kg in cart · {formatINR(fruit.prices.kg1 * kgQty)}
+                    </div>
+                    <AddOrStepper
+                      quantity={kgQty}
+                      size="sm"
+                      ariaName={`${fruit.name} (1 kg)`}
+                      onAdd={() => onAddToCart(fruit, 'kg1')}
+                      onIncrement={() => onUpdateQty(fruit.id, 'kg1', 1)}
+                      onDecrement={() => onUpdateQty(fruit.id, 'kg1', -1)}
+                      onRemove={() => onRemoveItem(fruit.id, 'kg1')}
+                      onLimitReached={() => onLimitReached(fruit.name)}
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onAddToCart(fruit, 'kg1')}
+                    className="flex h-12 items-center justify-center gap-2 rounded-[12px] bg-[#0D3829] px-5 text-[14px] font-semibold text-white transition hover:bg-[#08291E] cursor-pointer"
+                  >
+                    Add 1 kg to cart · {formatINR(fruit.prices.kg1)}
+                  </button>
+                )}
+
+                {kgQty > 0 && (
+                  <button
+                    type="button"
+                    onClick={onOpenCart}
+                    className="flex h-11 items-center justify-center rounded-[12px] bg-[#0D3829] px-5 text-[13.5px] font-semibold text-white transition hover:bg-[#08291E] cursor-pointer"
+                  >
+                    View cart
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { FruitModelConfig } from '../types';
 
 interface FruitThumbnailProps {
@@ -10,9 +11,9 @@ interface FruitThumbnailProps {
 }
 
 /**
- * Renders the crisp photorealistic studio image for the 5 featured fruits,
- * and bespoke editorial shaded SVG studio fruit art for the remaining 25 Indian fruits
- * so every single card loads instantly with zero broken images.
+ * Renders the crisp photorealistic studio image for fruits,
+ * with automatic fallback to bespoke editorial shaded SVG studio fruit art
+ * if any image fails to load.
  */
 export function FruitThumbnail({
   name,
@@ -22,7 +23,13 @@ export function FruitThumbnail({
   model3d,
   className = '',
 }: FruitThumbnailProps) {
-  if (imageUrl) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [imageUrl]);
+
+  if (imageUrl && !imgFailed) {
     return (
       <div
         className={`relative overflow-hidden ${className}`}
@@ -33,6 +40,7 @@ export function FruitThumbnail({
           alt={name}
           loading="lazy"
           draggable={false}
+          onError={() => setImgFailed(true)}
           className="pointer-events-none h-full w-full select-none object-cover object-center transition-transform duration-500"
         />
       </div>

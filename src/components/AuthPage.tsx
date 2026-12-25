@@ -120,12 +120,12 @@ export function AuthPage({
     setForgotNotice(false);
 
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
     if (password.length < 4) {
-      setError('Please enter your password.');
+      setError('Please enter your password (at least 4 characters).');
       return;
     }
 
@@ -173,6 +173,10 @@ export function AuthPage({
       handleSendOtp();
       return;
     }
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setError(`Enter the 6-digit demo OTP (${generatedOtp}).`);
+      return;
+    }
     if (otpCode.trim() !== generatedOtp) {
       setError(`Invalid OTP. Use demo code ${generatedOtp}.`);
       return;
@@ -201,7 +205,7 @@ export function AuthPage({
       setError('Please enter your full name.');
       return;
     }
-    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
@@ -369,7 +373,7 @@ export function AuthPage({
 
             {/* LOGIN — Email & Password */}
             {mode === 'login' && loginMethod === 'email' && (
-              <form onSubmit={handleEmailLogin} className="mt-5 space-y-4">
+              <form noValidate onSubmit={handleEmailLogin} className="mt-5 space-y-4">
                 <div>
                   <label className="text-[12px] font-semibold text-[#3C4448]">
                     Email Address
@@ -459,7 +463,7 @@ export function AuthPage({
 
             {/* LOGIN — Mobile OTP */}
             {mode === 'login' && loginMethod === 'otp' && (
-              <form onSubmit={handleOtpLogin} className="mt-5 space-y-4">
+              <form noValidate onSubmit={handleOtpLogin} className="mt-5 space-y-4">
                 <div>
                   <label className="text-[12px] font-semibold text-[#3C4448]">
                     Mobile Number (+91)
@@ -531,7 +535,7 @@ export function AuthPage({
 
             {/* SIGN UP */}
             {mode === 'signup' && (
-              <form onSubmit={handleSignup} className="mt-5 space-y-3.5">
+              <form noValidate onSubmit={handleSignup} className="mt-5 space-y-3.5">
                 <div>
                   <label className="text-[12px] font-semibold text-[#3C4448]">
                     Full Name *

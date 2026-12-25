@@ -12,14 +12,16 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import type { Fruit, UnitKey } from '../types';
+import type { CartItem, Fruit, UnitKey } from '../types';
 import { formatINR } from '../data/fruits';
 import { FRUIT_DEALS, getOriginalMRP } from '../data/deals';
 import { FruitThumbnail } from './FruitThumbnail';
 import { Fruit3DViewer } from './Fruit3DViewer';
+import { MAX_QTY_PER_UNIT } from './AddOrStepper';
 
 interface RotaryFruitDialerProps {
   fruits: Fruit[];
+  cart: CartItem[];
   activeFruitId?: string | null;
   cartCount: number;
   onAddToCart: (fruit: Fruit, unit: UnitKey, quantity: number) => void;
@@ -34,6 +36,7 @@ function mod(n: number, m: number) {
 
 export function RotaryFruitDialer({
   fruits,
+  cart,
   activeFruitId,
   cartCount,
   onAddToCart,
@@ -890,7 +893,7 @@ export function RotaryFruitDialer({
                       </span>
                       <button
                         type="button"
-                        onClick={() => setQty((q) => Math.min(20, q + 1))}
+                        onClick={() => setQty((q) => Math.min(MAX_QTY_PER_UNIT, q + 1))}
                         className="flex h-7 w-7 items-center justify-center text-[#101920] hover:bg-[#F3EFE7] cursor-pointer"
                         aria-label="Increase quantity"
                       >
@@ -906,7 +909,12 @@ export function RotaryFruitDialer({
                       className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#0D3829] bg-white text-[12.5px] font-semibold text-[#0D3829] transition hover:bg-[#E8F1EC] active:scale-[0.97] cursor-pointer"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
-                      Add to Cart
+                      {(() => {
+                        const existing = cart.find(
+                          (i) => i.fruitId === drawnFruit.id && i.unit === activeUnit
+                        )?.quantity ?? 0;
+                        return existing > 0 ? `Add (${existing} in cart)` : 'Add to Cart';
+                      })()}
                     </button>
                     <button
                       type="button"

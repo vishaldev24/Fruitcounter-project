@@ -5,22 +5,26 @@ import {
   Box,
   Leaf,
   MapPin,
-  Plus,
   Search,
   Sparkles,
   Star,
   X,
 } from 'lucide-react';
-import type { Fruit, UnitKey } from '../types';
+import type { CartItem, Fruit, UnitKey } from '../types';
 import { UNIT_LABELS } from '../types';
 import { CATEGORIES, formatINR } from '../data/fruits';
 import { FruitThumbnail } from './FruitThumbnail';
+import { AddOrStepper } from './AddOrStepper';
 import { useDragScroll } from '../hooks/useDragScroll';
 
 interface CatalogGridProps {
   fruits: Fruit[];
+  cart: CartItem[];
   onSelectFruit: (fruit: Fruit) => void;
   onQuickAdd: (fruit: Fruit, unit: UnitKey) => void;
+  onUpdateQty: (fruitId: string, unit: UnitKey, delta: number) => void;
+  onRemoveItem: (fruitId: string, unit: UnitKey) => void;
+  onLimitReached: (fruitName?: string) => void;
   onOpen3DModal: (fruit: Fruit) => void;
 }
 
@@ -28,8 +32,12 @@ type SortKey = 'featured' | 'price_low' | 'price_high' | 'rating';
 
 export function CatalogGrid({
   fruits,
+  cart,
   onSelectFruit,
   onQuickAdd,
+  onUpdateQty,
+  onRemoveItem,
+  onLimitReached,
   onOpen3DModal,
 }: CatalogGridProps) {
   const [search, setSearch] = useState('');
@@ -39,6 +47,11 @@ export function CatalogGrid({
   const [onlyPeak, setOnlyPeak] = useState(false);
   const [cardUnit, setCardUnit] = useState<Record<string, UnitKey>>({});
   const chipsDrag = useDragScroll<HTMLDivElement>();
+
+  const getUnitQty = (fruitId: string, unit: UnitKey) =>
+    cart.find((i) => i.fruitId === fruitId && i.unit === unit)?.quantity ?? 0;
+  const getFruitTotalQty = (fruitId: string) =>
+    cart.filter((i) => i.fruitId === fruitId).reduce((acc, i) => acc + i.quantity, 0);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -211,6 +224,8 @@ export function CatalogGrid({
           {filtered.map((fruit) => {
             const unit = cardUnit[fruit.id] ?? 'kg1';
             const price = fruit.prices[unit];
+            const unitQty = getUnitQty(fruit.id, unit);
+            const totalFruitQty = getFruitTotalQty(fruit.id);
             return (
               <motion.article
                 layout
@@ -218,7 +233,11 @@ export function CatalogGrid({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
-                className="group flex flex-col overflow-hidden rounded-[22px] border border-[#E6E0D4] bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#C8BFAF] hover:shadow-[0_14px_34px_rgba(16,25,32,0.08)]"
+                className={`group flex flex-col overflow-hidden rounded-[22px] border bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(16,25,32,0.08)] ${
+                  totalFruitQty > 0
+                    ? 'border-[#0D3829]/55 ring-1 ring-[#0D3829]/20'
+                    : 'border-[#E6E0D4] hover:border-[#C8BFAF]'
+                }`}
               >
                 {/* Thumbnail & Quick 3D trigger */}
                 <div className="relative aspect-[1/0.86] overflow-hidden">
@@ -241,6 +260,11 @@ export function CatalogGrid({
                   <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 font-label text-[9.5px] font-medium text-[#101920] shadow-xs">
                     {fruit.indexLabel}
                   </span>
+                  {totalFruitQty > 0 && (
+                    <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-[#0D3829] px-2.5 py-0.5 text-[10px] font-bold text-[#FFE333] shadow-sm">
+                      {totalFruitQty} in cart
+                    </span>
+                  )}
 
                   <button
                     type="button"
@@ -335,14 +359,15 @@ export function CatalogGrid({
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onQuickAdd(fruit, unit)}
-                      className="inline-flex h-9 items-center gap-1 rounded-[10px] bg-[#0D3829] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[#08291E] active:scale-95 cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add
-                    </button>
+                    <AddOrStepper
+                      quantity={unitQty}
+                      ariaName={`${fruit.name} (${UNIT_LABELS[unit].short})`}
+                      onAdd={() => onQuickAdd(fruit, unit)}
+                      onIncrement={() => onUpdateQty(fruit.id, unit, 1)}
+                      onDecrement={() => onUpdateQty(fruit.id, unit, -1)}
+                      onRemove={() => onRemoveItem(fruit.id, unit)}
+                      onLimitReached={() => onLimitReached(fruit.name)}
+                    />
                   </div>
                 </div>
               </motion.article>

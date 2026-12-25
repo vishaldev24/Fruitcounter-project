@@ -9,26 +9,30 @@ import {
   Flame,
   Leaf,
   MapPin,
-  Plus,
   Search,
   Sparkles,
   Star,
   X,
 } from 'lucide-react';
-import type { Fruit, UnitKey } from '../types';
+import type { CartItem, Fruit, UnitKey } from '../types';
 import { UNIT_LABELS } from '../types';
 import { CATEGORIES, formatINR } from '../data/fruits';
 import { FRUIT_DEALS, getOriginalMRP } from '../data/deals';
 import { FruitThumbnail } from './FruitThumbnail';
 import { Fruit3DViewer } from './Fruit3DViewer';
+import { AddOrStepper } from './AddOrStepper';
 import { useDragScroll } from '../hooks/useDragScroll';
 
 interface HomeMarketViewProps {
   fruits: Fruit[];
+  cart: CartItem[];
   userFirstName?: string;
   initialFilterTab?: 'ALL' | 'DEALS';
   onSelectFruit: (fruit: Fruit) => void;
   onQuickAdd: (fruit: Fruit, unit: UnitKey) => void;
+  onUpdateQty: (fruitId: string, unit: UnitKey, delta: number) => void;
+  onRemoveItem: (fruitId: string, unit: UnitKey) => void;
+  onLimitReached: (fruitName?: string) => void;
   onOpen3DModal: (fruit: Fruit) => void;
 }
 
@@ -36,12 +40,20 @@ type SortKey = 'featured' | 'deals' | 'price_low' | 'price_high' | 'rating';
 
 export function HomeMarketView({
   fruits,
+  cart,
   userFirstName,
   initialFilterTab = 'ALL',
   onSelectFruit,
   onQuickAdd,
+  onUpdateQty,
+  onRemoveItem,
+  onLimitReached,
   onOpen3DModal,
 }: HomeMarketViewProps) {
+  const getUnitQty = (fruitId: string, unit: UnitKey) =>
+    cart.find((i) => i.fruitId === fruitId && i.unit === unit)?.quantity ?? 0;
+  const getFruitTotalQty = (fruitId: string) =>
+    cart.filter((i) => i.fruitId === fruitId).reduce((acc, i) => acc + i.quantity, 0);
   const catalogSectionRef = useRef<HTMLDivElement | null>(null);
   const dealsSectionRef = useRef<HTMLDivElement | null>(null);
   const dealsDrag = useDragScroll<HTMLDivElement>();
@@ -321,10 +333,15 @@ export function HomeMarketView({
           {dealFruits.map((fruit) => {
             const deal = FRUIT_DEALS[fruit.id];
             const mrp = getOriginalMRP(fruit.prices.kg1, deal.discountPct);
+            const dealQty = getUnitQty(fruit.id, 'kg1');
             return (
               <div
                 key={`deal-${fruit.id}`}
-                className="group flex flex-col overflow-hidden rounded-[20px] border border-[#E6E0D4] bg-white transition hover:-translate-y-1 hover:border-[#C8BFAF] hover:shadow-[0_12px_28px_rgba(16,25,32,0.07)]"
+                className={`group flex flex-col overflow-hidden rounded-[20px] border bg-white transition hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(16,25,32,0.07)] ${
+                  dealQty > 0
+                    ? 'border-[#0D3829]/55 ring-1 ring-[#0D3829]/20'
+                    : 'border-[#E6E0D4] hover:border-[#C8BFAF]'
+                }`}
               >
                 <div className="relative aspect-[16/11] overflow-hidden">
                   <button
@@ -351,6 +368,11 @@ export function HomeMarketView({
                   >
                     <Box className="h-3 w-3" /> 3D
                   </button>
+                  {dealQty > 0 && (
+                    <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-[#0D3829] px-2.5 py-0.5 text-[10px] font-bold text-[#FFE333] shadow-sm">
+                      ✓ {dealQty} in cart
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-1 flex-col p-3.5">
@@ -376,13 +398,16 @@ export function HomeMarketView({
                         </span>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onQuickAdd(fruit, 'kg1')}
-                      className="inline-flex h-8 items-center gap-1 rounded-[9px] bg-[#0D3829] px-3 text-[12px] font-semibold text-white hover:bg-[#08291E] cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add
-                    </button>
+                    <AddOrStepper
+                      quantity={dealQty}
+                      size="sm"
+                      ariaName={`${fruit.name} (1 kg)`}
+                      onAdd={() => onQuickAdd(fruit, 'kg1')}
+                      onIncrement={() => onUpdateQty(fruit.id, 'kg1', 1)}
+                      onDecrement={() => onUpdateQty(fruit.id, 'kg1', -1)}
+                      onRemove={() => onRemoveItem(fruit.id, 'kg1')}
+                      onLimitReached={() => onLimitReached(fruit.name)}
+                    />
                   </div>
                 </div>
               </div>
@@ -521,10 +546,16 @@ export function HomeMarketView({
               const price = fruit.prices[unit];
               const deal = FRUIT_DEALS[fruit.id];
               const mrp = getOriginalMRP(price, deal?.discountPct);
+              const unitQty = getUnitQty(fruit.id, unit);
+              const totalFruitQty = getFruitTotalQty(fruit.id);
               return (
                 <article
                   key={fruit.id}
-                  className="group flex flex-col overflow-hidden rounded-[22px] border border-[#E6E0D4] bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#C8BFAF] hover:shadow-[0_14px_34px_rgba(16,25,32,0.08)]"
+                  className={`group flex flex-col overflow-hidden rounded-[22px] border bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(16,25,32,0.08)] ${
+                    totalFruitQty > 0
+                      ? 'border-[#0D3829]/55 ring-1 ring-[#0D3829]/20'
+                      : 'border-[#E6E0D4] hover:border-[#C8BFAF]'
+                  }`}
                 >
                   <div className="relative aspect-[1/0.86] overflow-hidden">
                     <button
@@ -560,6 +591,11 @@ export function HomeMarketView({
                     >
                       <Box className="h-3 w-3" /> 3D
                     </button>
+                    {totalFruitQty > 0 && (
+                      <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-[#0D3829] px-2.5 py-0.5 text-[10px] font-bold text-[#FFE333] shadow-sm">
+                        {totalFruitQty} in cart
+                      </span>
+                    )}
 
                     {(fruit.giTag || fruit.isOrganic) && (
                       <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5">
@@ -642,13 +678,15 @@ export function HomeMarketView({
                           </span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onQuickAdd(fruit, unit)}
-                        className="inline-flex h-9 items-center gap-1 rounded-[10px] bg-[#0D3829] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[#08291E] active:scale-95 cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Add
-                      </button>
+                      <AddOrStepper
+                        quantity={unitQty}
+                        ariaName={`${fruit.name} (${UNIT_LABELS[unit].short})`}
+                        onAdd={() => onQuickAdd(fruit, unit)}
+                        onIncrement={() => onUpdateQty(fruit.id, unit, 1)}
+                        onDecrement={() => onUpdateQty(fruit.id, unit, -1)}
+                        onRemove={() => onRemoveItem(fruit.id, unit)}
+                        onLimitReached={() => onLimitReached(fruit.name)}
+                      />
                     </div>
                   </div>
                 </article>

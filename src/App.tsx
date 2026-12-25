@@ -14,8 +14,10 @@ import { AuthPage, type StoredAccount } from './components/AuthPage';
 import { ProfileDrawer } from './components/ProfileDrawer';
 import { SkeletonHome } from './components/SkeletonHome';
 import { RotaryFruitDialer } from './components/RotaryFruitDialer';
+import { WifiOff } from 'lucide-react';
 import { Footer } from './components/Footer';
-import { Toast } from './components/Toast';
+import { Toast, type ToastVariant } from './components/Toast';
+import { MAX_QTY_PER_UNIT } from './components/AddOrStepper';
 
 const CART_STORAGE_KEY = 'fruit-counter-cart-v1';
 const ORDERS_STORAGE_KEY = 'fruit-counter-orders-v1';
@@ -40,17 +42,55 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
+const VALID_UNITS: UnitKey[] = ['piece', 'g500', 'kg1'];
+const VALID_FRUIT_IDS = new Set(FRUITS.map((f) => f.id));
+
+function sanitizeCart(raw: unknown): CartItem[] {
+  if (!Array.isArray(raw)) return [];
+  const merged = new Map<string, CartItem>();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Partial<CartItem>;
+    if (typeof item.fruitId !== 'string' || !VALID_FRUIT_IDS.has(item.fruitId)) continue;
+    if (!item.unit || !VALID_UNITS.includes(item.unit)) continue;
+    const qty = Math.floor(Number(item.quantity));
+    if (!Number.isFinite(qty) || qty <= 0) continue;
+    const key = `${item.fruitId}:${item.unit}`;
+    const existing = merged.get(key);
+    const nextQty = Math.min(MAX_QTY_PER_UNIT, (existing?.quantity ?? 0) + qty);
+    merged.set(key, { fruitId: item.fruitId, unit: item.unit, quantity: nextQty });
+  }
+  return Array.from(merged.values());
+}
+
+function sanitizeOrders(raw: unknown): Order[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (o): o is Order =>
+      Boolean(o) &&
+      typeof o === 'object' &&
+      typeof (o as Order).id === 'string' &&
+      Array.isArray((o as Order).items) &&
+      Number.isFinite((o as Order).total)
+  );
+}
+
 export function App() {
   const [user, setUser] = useState<UserProfile | null>(() => loadJSON(USER_STORAGE_KEY, null));
-  const [accounts, setAccounts] = useState<StoredAccount[]>(() => loadJSON(ACCOUNTS_STORAGE_KEY, []));
+  const [accounts, setAccounts] = useState<StoredAccount[]>(() => {
+    const raw = loadJSON<unknown>(ACCOUNTS_STORAGE_KEY, []);
+    return Array.isArray(raw) ? (raw as StoredAccount[]) : [];
+  });
 
   // Start directly on Sign in / Log in screen for new/signed-out visitors.
   // After sign in (or guest skip), transition cleanly through the Skeleton screen -> Home Market!
   const [view, setView] = useState<AppView>(() => (loadJSON(USER_STORAGE_KEY, null) ? 'skeleton' : 'auth'));
   const [homeTab, setHomeTab] = useState<'ALL' | 'DEALS'>('ALL');
   const [selectedFruitId, setSelectedFruitId] = useState<string>('banana');
-  const [cart, setCart] = useState<CartItem[]>(() => loadJSON(CART_STORAGE_KEY, []));
-  const [orders, setOrders] = useState<Order[]>(() => loadJSON(ORDERS_STORAGE_KEY, []));
+  const [cart, setCart] = useState<CartItem[]>(() => sanitizeCart(loadJSON(CART_STORAGE_KEY, [])));
+  const [orders, setOrders] = useState<Order[]>(() => sanitizeOrders(loadJSON(ORDERS_STORAGE_KEY, [])));
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  const storageWarnedRef = useRef(false);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -59,7 +99,12 @@ export function App() {
   const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(null);
   const [modal3DFruit, setModal3DFruit] = useState<Fruit | null>(null);
 
-  const [toast, setToast] = useState<{ message: string; actionLabel?: string; onAction?: () => void } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant?: ToastVariant;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
   const toastTimer = useRef<number | null>(null);
   const skeletonTimer = useRef<number | null>(null);
 
@@ -87,13 +132,30 @@ export function App() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const showToast = useCallback(
+    (
+      message: string,
+      actionLabel?: string,
+      onAction?: () => void,
+      variant: ToastVariant = 'success'
+    ) => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      setToast({ message, variant, actionLabel, onAction });
+      toastTimer.current = window.setTimeout(() => setToast(null), variant === 'error' ? 3800 : 3200);
+    },
+    []
+  );
+
   useEffect(() => {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
     } catch {
-      // ignore storage quota errors
+      if (!storageWarnedRef.current) {
+        storageWarnedRef.current = true;
+        showToast('Browser storage is full — changes may not persist', undefined, undefined, 'info');
+      }
     }
-  }, [cart]);
+  }, [cart, showToast]);
 
   useEffect(() => {
     try {
@@ -123,14 +185,34 @@ export function App() {
     }
   }, [accounts]);
 
-  const showToast = useCallback(
-    (message: string, actionLabel?: string, onAction?: () => void) => {
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
-      setToast({ message, actionLabel, onAction });
-      toastTimer.current = window.setTimeout(() => setToast(null), 3200);
-    },
-    []
-  );
+  // Monitor online / offline connectivity
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      showToast('Back online', undefined, undefined, 'info');
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [showToast]);
+
+  // Global Escape key closes top-most overlay/drawer cleanly
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (modal3DFruit) setModal3DFruit(null);
+      else if (isProfileOpen) setIsProfileOpen(false);
+      else if (isOrdersOpen) setIsOrdersOpen(false);
+      else if (isCartOpen) setIsCartOpen(false);
+      else if (isCheckoutOpen) setIsCheckoutOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [modal3DFruit, isProfileOpen, isOrdersOpen, isCartOpen, isCheckoutOpen]);
 
   const selectedFruit = useMemo(
     () => FRUITS.find((f) => f.id === selectedFruitId) ?? FRUITS[0],
@@ -170,36 +252,78 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [view, isCartOpen, isCheckoutOpen, isOrdersOpen, modal3DFruit, handlePrevFruit, handleNextFruit]);
 
-  const handleAddToCart = useCallback(
-    (fruit: Fruit, unit: UnitKey, quantity = 1) => {
-      setCart((prev) => {
-        const existingIdx = prev.findIndex(
-          (i) => i.fruitId === fruit.id && i.unit === unit
-        );
-        if (existingIdx >= 0) {
-          const copy = [...prev];
-          copy[existingIdx] = {
-            ...copy[existingIdx],
-            quantity: copy[existingIdx].quantity + quantity,
-          };
-          return copy;
-        }
-        return [...prev, { fruitId: fruit.id, unit, quantity }];
-      });
+  const handleLimitReached = useCallback(
+    (fruitName?: string) => {
       showToast(
-        `Added ${quantity}× ${fruit.name} (${UNIT_LABELS[unit].short}) · ${formatINR(
-          fruit.prices[unit] * quantity
-        )}`,
-        'View cart',
-        () => setIsCartOpen(true)
+        `Maximum ${MAX_QTY_PER_UNIT} packs per item${fruitName ? ` (${fruitName})` : ''}`,
+        undefined,
+        undefined,
+        'error'
       );
     },
     [showToast]
   );
 
+  const handleAddToCart = useCallback(
+    (fruit: Fruit, unit: UnitKey, quantity = 1) => {
+      const safeQty = Math.max(1, Math.floor(quantity));
+      let hitCap = false;
+      let addedCount = safeQty;
+
+      setCart((prev) => {
+        const existingIdx = prev.findIndex(
+          (i) => i.fruitId === fruit.id && i.unit === unit
+        );
+        if (existingIdx >= 0) {
+          const current = prev[existingIdx].quantity;
+          if (current >= MAX_QTY_PER_UNIT) {
+            hitCap = true;
+            return prev;
+          }
+          const nextQty = Math.min(MAX_QTY_PER_UNIT, current + safeQty);
+          addedCount = nextQty - current;
+          if (current + safeQty > MAX_QTY_PER_UNIT) hitCap = true;
+          const copy = [...prev];
+          copy[existingIdx] = {
+            ...copy[existingIdx],
+            quantity: nextQty,
+          };
+          return copy;
+        }
+        const capped = Math.min(MAX_QTY_PER_UNIT, safeQty);
+        if (safeQty > MAX_QTY_PER_UNIT) hitCap = true;
+        addedCount = capped;
+        return [...prev, { fruitId: fruit.id, unit, quantity: capped }];
+      });
+
+      if (hitCap && addedCount === 0) {
+        handleLimitReached(fruit.name);
+        return;
+      }
+      if (hitCap) {
+        showToast(
+          `Added ${addedCount}× ${fruit.name} (max ${MAX_QTY_PER_UNIT} reached)`,
+          'View cart',
+          () => setIsCartOpen(true),
+          'info'
+        );
+        return;
+      }
+      showToast(
+        `Added ${addedCount}× ${fruit.name} (${UNIT_LABELS[unit].short}) · ${formatINR(
+          fruit.prices[unit] * addedCount
+        )}`,
+        'View cart',
+        () => setIsCartOpen(true)
+      );
+    },
+    [handleLimitReached, showToast]
+  );
+
   // Instant "Order Now" from the Rotary Fruit Dialer
   const handleOrderNow = useCallback(
     (fruit: Fruit, unit: UnitKey, quantity = 1) => {
+      const safeQty = Math.max(1, Math.floor(quantity));
       setCart((prev) => {
         const existingIdx = prev.findIndex(
           (i) => i.fruitId === fruit.id && i.unit === unit
@@ -208,34 +332,58 @@ export function App() {
           const copy = [...prev];
           copy[existingIdx] = {
             ...copy[existingIdx],
-            quantity: copy[existingIdx].quantity + quantity,
+            quantity: Math.min(MAX_QTY_PER_UNIT, copy[existingIdx].quantity + safeQty),
           };
           return copy;
         }
-        return [...prev, { fruitId: fruit.id, unit, quantity }];
+        return [...prev, { fruitId: fruit.id, unit, quantity: Math.min(MAX_QTY_PER_UNIT, safeQty) }];
       });
       setIsCheckoutOpen(true);
     },
     []
   );
 
-  const handleUpdateQty = useCallback((fruitId: string, unit: UnitKey, delta: number) => {
-    setCart((prev) => {
-      const idx = prev.findIndex((i) => i.fruitId === fruitId && i.unit === unit);
-      if (idx === -1) return prev;
-      const nextQty = prev[idx].quantity + delta;
-      if (nextQty <= 0) {
-        return prev.filter((_, i) => i !== idx);
+  const handleUpdateQty = useCallback(
+    (fruitId: string, unit: UnitKey, delta: number) => {
+      let hitCap = false;
+      setCart((prev) => {
+        const idx = prev.findIndex((i) => i.fruitId === fruitId && i.unit === unit);
+        if (idx === -1) return prev;
+        const nextQty = prev[idx].quantity + delta;
+        if (nextQty <= 0) {
+          return prev.filter((_, i) => i !== idx);
+        }
+        if (nextQty > MAX_QTY_PER_UNIT) {
+          hitCap = true;
+          return prev;
+        }
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], quantity: nextQty };
+        return copy;
+      });
+      if (hitCap) {
+        const fruit = FRUITS.find((f) => f.id === fruitId);
+        handleLimitReached(fruit?.name);
       }
-      const copy = [...prev];
-      copy[idx] = { ...copy[idx], quantity: nextQty };
-      return copy;
-    });
-  }, []);
+    },
+    [handleLimitReached]
+  );
 
-  const handleRemoveItem = useCallback((fruitId: string, unit: UnitKey) => {
-    setCart((prev) => prev.filter((i) => !(i.fruitId === fruitId && i.unit === unit)));
-  }, []);
+  const handleRemoveItem = useCallback(
+    (fruitId: string, unit: UnitKey) => {
+      setCart((prev) => prev.filter((i) => !(i.fruitId === fruitId && i.unit === unit)));
+      const fruit = FRUITS.find((f) => f.id === fruitId);
+      if (fruit) {
+        showToast(
+          `Removed ${fruit.name} (${UNIT_LABELS[unit].short}) from cart`,
+          undefined,
+          undefined,
+          'info'
+        );
+      }
+    },
+    [showToast]
+  );
 
   const handleClearCart = useCallback(() => {
     setCart([]);
@@ -318,6 +466,15 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FBF9F5] text-[#101920]">
+      {!isOnline && (
+        <div
+          role="alert"
+          className="flex items-center justify-center gap-2 bg-[#7A4B08] px-4 py-2 text-center text-[12px] font-medium text-[#FDF3DC]"
+        >
+          <WifiOff className="h-3.5 w-3.5 shrink-0" />
+          <span>You’re offline — browsing saved demo catalog. Your cart stays saved locally.</span>
+        </div>
+      )}
       {showChrome && (
         <Header
           view={view}
@@ -369,10 +526,14 @@ export function App() {
             <HomeMarketView
               key="view-home"
               fruits={FRUITS}
+              cart={cart}
               userFirstName={user?.name.split(' ')[0]}
               initialFilterTab={homeTab}
               onSelectFruit={handleSelectFruit}
               onQuickAdd={(fruit, unit) => handleAddToCart(fruit, unit, 1)}
+              onUpdateQty={handleUpdateQty}
+              onRemoveItem={handleRemoveItem}
+              onLimitReached={handleLimitReached}
               onOpen3DModal={(fruit) => setModal3DFruit(fruit)}
             />
           )}
@@ -381,8 +542,11 @@ export function App() {
             <FruitDetailView
               key={`view-detail-${selectedFruit.id}`}
               fruit={selectedFruit}
+              cart={cart}
               totalFruits={FRUITS.length}
               onAddToCart={handleAddToCart}
+              onRemoveItem={handleRemoveItem}
+              onOpenCart={() => setIsCartOpen(true)}
               onPrev={handlePrevFruit}
               onNext={handleNextFruit}
               onBackHome={() => {
@@ -401,8 +565,12 @@ export function App() {
             <CatalogGrid
               key="view-catalog"
               fruits={FRUITS}
+              cart={cart}
               onSelectFruit={handleSelectFruit}
               onQuickAdd={(fruit, unit) => handleAddToCart(fruit, unit, 1)}
+              onUpdateQty={handleUpdateQty}
+              onRemoveItem={handleRemoveItem}
+              onLimitReached={handleLimitReached}
               onOpen3DModal={(fruit) => setModal3DFruit(fruit)}
             />
           )}
@@ -425,6 +593,7 @@ export function App() {
       {showDialer && (
         <RotaryFruitDialer
           fruits={FRUITS}
+          cart={cart}
           activeFruitId={view === 'detail' ? selectedFruit.id : null}
           cartCount={totalPacks}
           onAddToCart={handleAddToCart}
@@ -480,13 +649,22 @@ export function App() {
 
       <Fruit3DModal
         fruit={modal3DFruit}
+        cart={cart}
         onClose={() => setModal3DFruit(null)}
         onViewDetails={handleSelectFruit}
         onAddToCart={(fruit, unit) => handleAddToCart(fruit, unit, 1)}
+        onUpdateQty={handleUpdateQty}
+        onRemoveItem={handleRemoveItem}
+        onLimitReached={handleLimitReached}
+        onOpenCart={() => {
+          setModal3DFruit(null);
+          setIsCartOpen(true);
+        }}
       />
 
       <Toast
         message={toast?.message ?? null}
+        variant={toast?.variant}
         actionLabel={toast?.actionLabel}
         onAction={toast?.onAction}
       />

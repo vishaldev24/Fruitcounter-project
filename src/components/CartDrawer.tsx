@@ -1,10 +1,12 @@
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import type { CartItem, Fruit, UnitKey } from '../types';
 import { UNIT_LABELS } from '../types';
 import { formatINR } from '../data/fruits';
 import { FREE_DELIVERY_THRESHOLD } from '../data/coupons';
 import { FruitThumbnail } from './FruitThumbnail';
+import { MAX_QTY_PER_UNIT } from './AddOrStepper';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -27,15 +29,25 @@ export function CartDrawer({
   onClearCart,
   onProceedToCheckout,
 }: CartDrawerProps) {
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) setConfirmClear(false);
+  }, [isOpen]);
+
   const fruitMap = new Map(fruits.map((f) => [f.id, f]));
 
-  // Group cart items by fruitId — exactly matching the screenshot subtitle
+  // Group cart items by fruitId — track any stale/unknown items gracefully
   const grouped = new Map<string, { fruit: Fruit; lines: { unit: UnitKey; quantity: number; price: number }[] }>();
   let subtotal = 0;
+  let orphanCount = 0;
 
   for (const item of items) {
     const fruit = fruitMap.get(item.fruitId);
-    if (!fruit) continue;
+    if (!fruit) {
+      orphanCount += 1;
+      continue;
+    }
     const price = fruit.prices[item.unit];
     subtotal += price * item.quantity;
     if (!grouped.has(fruit.id)) {
@@ -46,7 +58,7 @@ export function CartDrawer({
 
   const remainingForFree = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
   const freeProgress = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
-  const isEmpty = items.length === 0;
+  const isEmpty = grouped.size === 0;
 
   return (
     <AnimatePresence>
@@ -97,13 +109,36 @@ export function CartDrawer({
                   Quantities are counted in packs. Different sizes are grouped by fruit.
                 </p>
                 {!isEmpty && (
-                  <button
-                    type="button"
-                    onClick={onClearCart}
-                    className="shrink-0 text-[11.5px] font-medium text-[#8E353B] hover:underline cursor-pointer"
-                  >
-                    Clear
-                  </button>
+                  confirmClear ? (
+                    <div className="flex shrink-0 items-center gap-1.5 text-[11.5px]">
+                      <span className="font-medium text-[#52585C]">Clear all?</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClearCart();
+                          setConfirmClear(false);
+                        }}
+                        className="rounded-md bg-[#A22933] px-2 py-0.5 font-semibold text-white hover:bg-[#821E26] cursor-pointer"
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClear(false)}
+                        className="rounded-md border border-[#DDD6C9] bg-white px-2 py-0.5 font-medium text-[#52585C] hover:text-[#101920] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClear(true)}
+                      className="shrink-0 text-[11.5px] font-medium text-[#8E353B] hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )
                 )}
               </div>
 
@@ -134,6 +169,17 @@ export function CartDrawer({
 
             {/* Body */}
             <div className="shelf-scroll flex-1 overflow-y-auto px-7 pb-6 sm:px-9">
+              {orphanCount > 0 && (
+                <div
+                  role="alert"
+                  className="mb-3 flex items-center gap-2 rounded-[12px] border border-[#EBCFD4] bg-[#FCEBEC] px-3.5 py-2.5 text-[12px] font-medium text-[#A22933]"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>
+                    {orphanCount} unavailable item{orphanCount > 1 ? 's were' : ' was'} removed from your saved cart.
+                  </span>
+                </div>
+              )}
               {isEmpty ? (
                 /* EXACT empty state card from uploaded screenshot */
                 <div className="mt-3 rounded-[18px] border border-[#E6E0D4] bg-white p-6">
@@ -209,8 +255,14 @@ export function CartDrawer({
                                 <button
                                   type="button"
                                   onClick={() => onUpdateQty(fruit.id, line.unit, 1)}
-                                  className="flex h-6 w-6 items-center justify-center rounded text-[#101920] hover:bg-[#EAE5DB] cursor-pointer"
+                                  disabled={line.quantity >= MAX_QTY_PER_UNIT}
+                                  className={`flex h-6 w-6 items-center justify-center rounded text-[#101920] ${
+                                    line.quantity >= MAX_QTY_PER_UNIT
+                                      ? 'opacity-35 cursor-not-allowed'
+                                      : 'hover:bg-[#EAE5DB] cursor-pointer'
+                                  }`}
                                   aria-label={`Add one ${fruit.name}`}
+                                  title={line.quantity >= MAX_QTY_PER_UNIT ? `Max ${MAX_QTY_PER_UNIT} packs` : undefined}
                                 >
                                   <Plus className="h-3 w-3" />
                                 </button>
